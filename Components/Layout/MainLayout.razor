@@ -1,0 +1,75 @@
+﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager Navigation
+@inject ThemeService Theme
+
+<div class="app-shell @(menuOpen ? "menu-open" : "")">
+
+    <aside class="sidebar">
+        <NavMenu />
+    </aside>
+
+    <div class="backdrop" @onclick="CloseMenu"></div>
+
+    <div class="main-column">
+        <header class="topbar">
+            <button class="icon-btn menu-btn" @onclick="ToggleMenu" aria-label="Menyu">☰</button>
+            <span class="topbar-title">Riyaziyyat Lab</span>
+
+            <div class="topbar-actions">
+                <button class="icon-btn" @onclick="ToggleTheme"
+                        title="Tünd / açıq tema" aria-label="Tema">
+                    ◐
+                </button>
+            </div>
+        </header>
+
+        <main class="content">
+            @Body
+        </main>
+
+        <footer class="lab-footer">
+            Riyaziyyat Lab · İzahlar öyrənmək üçün hazırlanıb; orijinal materiallar kitabxanadadır.
+        </footer>
+    </div>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    Gözlənilməz xəta baş verdi.
+    <a href="." class="reload">Yenilə</a>
+    <span class="dismiss">🗙</span>
+</div>
+
+@code {
+    private bool menuOpen;
+
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Theme.InitializeAsync();
+        }
+    }
+
+    private async Task ToggleTheme() => await Theme.ToggleAsync();
+
+    private void ToggleMenu() => menuOpen = !menuOpen;
+
+    private void CloseMenu() => menuOpen = false;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        menuOpen = false;
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+}

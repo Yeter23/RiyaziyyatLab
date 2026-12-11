@@ -1,0 +1,34 @@
+﻿@page "/"
+@inject ContentService Content
+
+<PageTitle>Riyaziyyat Lab</PageTitle>
+
+<h1>Tədris paneli</h1>
+<p class="muted">Törəmə, inteqral və diferensial tənliklər üzrə Azərbaycan dilində tədris platforması.</p>
+
+<div class="lab-grid">
+    <div class="lab-card">
+        <div class="stat-number">@Content.GetLessons().Count</div>
+        <div class="muted">Dərs</div>
+    </div>
+    <div class="lab-card">
+        <div class="stat-number">@Content.GetCategories().Count()</div>
+        <div class="muted">Bölmə</div>
+    </div>
+    <div class="lab-card">
+        <div class="stat-number">@Content.GetMaterials().Count</div>
+        <div class="muted">Material</div>
+    </div>
+</div>
+
+<h2>Bölmələr</h2>
+
+<div class="lab-grid">
+    @foreach (var category in Content.GetCategories())
+    {
+        <div class="lab-card">
+            <h3>@category</h3>
+            <p class="muted">@Content.GetLessonsByCategory(category).Count() dərs</p>
+        </div>
+    }
+</div>

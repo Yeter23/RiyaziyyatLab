@@ -1,0 +1,47 @@
+﻿@page "/tekrar"
+
+@inject ReviewService Review
+@inject ProgressService Progress
+
+<PageTitle>Təkrarla</PageTitle>
+
+<h1>Təkrarla</h1>
+
+@if (!loaded)
+{
+    <p>Yüklənir...</p>
+}
+else if (items.Count == 0)
+{
+    <p>Təkrar etməli sual yoxdur 🎉</p>
+}
+else
+{
+    <p><b>@items.Count</b> sual təkrar gözləyir.</p>
+
+    <ul>
+        @foreach (var item in items)
+        {
+            <li style="margin-bottom:10px">
+                <b>@item.Prompt</b><br />
+                <small>Dərs: @item.LessonTitle · Səhv: @item.WrongCount dəfə</small>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private bool loaded;
+    private List<ReviewItem> items = new();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Progress.EnsureLoadedAsync();
+            items = Review.GetReviewItems().ToList();
+            loaded = true;
+            StateHasChanged();
+        }
+    }
+}

@@ -1,0 +1,118 @@
+﻿@page "/yoxla"
+
+@inject ContentService Content
+@inject AnswerCheckService Checker
+@inject ProgressService Progress
+
+<PageTitle>Cavab yoxlama testi</PageTitle>
+
+<h1>Cavab yoxlama testi</h1>
+
+<h3>1. Açıq cavablı məşq</h3>
+
+@if (question is not null)
+{
+    <p><strong>@question.Prompt</strong></p>
+
+    <input @bind="userAnswer" @bind:event="oninput" placeholder="Cavabını yaz" />
+    <button @onclick="CheckOpen">Yoxla</button>
+
+    @if (openResult is not null)
+    {
+        <ResultView Result="openResult" />
+    }
+}
+
+<hr />
+
+<h3>2. Test sualı</h3>
+
+@if (quiz is not null)
+{
+    <p><strong>@quiz.Prompt</strong></p>
+
+    @for (int i = 0; i < quiz.Options.Count; i++)
+    {
+        var index = i;
+        <button @onclick="() => CheckQuiz(index)">@quiz.Options[index]</button>
+    }
+
+    @if (quizResult is not null)
+    {
+        <ResultView Result="quizResult" />
+    }
+}
+
+<hr />
+
+<h3>3. Tərəqqi</h3>
+
+@{
+    var summary = Progress.GetSummary();
+    var wrongIds = Progress.GetWrongQuestionIds();
+}
+
+<p>
+    Cəhd: <b>@summary.TotalAttempts</b> ·
+    Düz: <b>@summary.CorrectAttempts</b> ·
+    Dəqiqlik: <b>@summary.Accuracy%</b>
+</p>
+
+<p>Bitmiş dərs sayı: <b>@summary.CompletedLessons</b></p>
+
+<p>Təkrar etməli suallar: <b>@(wrongIds.Count == 0 ? "yoxdur" : string.Join(", ", wrongIds))</b></p>
+
+<button @onclick="CompleteLesson">"b1" dərsini bitmiş say</button>
+<button @onclick="ResetProgress">Tərəqqini sıfırla</button>
+
+@if (Progress.IsLessonCompleted("b1"))
+{
+    <span style="color:green"> ✔ b1 dərsi bitib</span>
+}
+
+@code {
+    private Question? question;
+    private QuizQuestion? quiz;
+    private string userAnswer = "";
+    private AnswerResult? openResult;
+    private AnswerResult? quizResult;
+
+    protected override void OnInitialized()
+    {
+        question = Content.GetQuestionsForLesson("b1").First();
+        quiz = Content.GetQuizForLesson("b1").First();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Progress.EnsureLoadedAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task CheckOpen()
+    {
+        openResult = Checker.CheckOpen(question!, userAnswer);
+        await Progress.RecordAttemptAsync(question!.Id, question.LessonId, openResult.IsCorrect);
+    }
+
+    private async Task CheckQuiz(int selectedIndex)
+    {
+        quizResult = Checker.CheckQuiz(quiz!, selectedIndex);
+        await Progress.RecordAttemptAsync(quiz!.Id, quiz.LessonId, quizResult.IsCorrect);
+    }
+
+    private async Task CompleteLesson()
+    {
+        await Progress.MarkLessonCompletedAsync("b1");
+    }
+
+    private async Task ResetProgress()
+    {
+        await Progress.ResetAsync();
+        openResult = null;
+        quizResult = null;
+    }
+}

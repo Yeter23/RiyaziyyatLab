@@ -1,0 +1,62 @@
+﻿@page "/dersler"
+@inject ContentService Content
+@inject ProgressService Progress
+
+<PageTitle>Dərslər</PageTitle>
+
+<h1>Dərslər</h1>
+<p class="muted">Mövzunu seç və sıfırdan öyrən.</p>
+
+<input class="search-input" @bind="search" @bind:event="oninput" placeholder="Dərs axtar..." />
+
+@if (!Content.GetLessons().Any(Matches))
+{
+    <p class="muted">Heç nə tapılmadı.</p>
+}
+
+@foreach (var category in Content.GetCategories())
+{
+    var lessons = Content.GetLessonsByCategory(category).Where(Matches).ToList();
+
+    if (lessons.Count > 0)
+    {
+        <h2>@category</h2>
+
+        <div class="lab-grid">
+            @foreach (var lesson in lessons)
+            {
+                <a class="lab-card lesson-card" href="ders/@lesson.Id">
+                    <h3>@lesson.Title</h3>
+                    <p class="muted clamp">@lesson.Description</p>
+
+                    @if (Progress.IsLessonCompleted(lesson.Id))
+                    {
+                        <span class="badge-done">✔ Bitib</span>
+                    }
+                </a>
+            }
+        </div>
+    }
+}
+
+@code {
+    private string search = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Progress.EnsureLoadedAsync();
+            StateHasChanged();
+        }
+    }
+
+    private bool Matches(Lesson lesson)
+    {
+        if (string.IsNullOrWhiteSpace(search))
+            return true;
+
+        return lesson.Title.Contains(search, StringComparison.OrdinalIgnoreCase)
+            || lesson.Description.Contains(search, StringComparison.OrdinalIgnoreCase);
+    }
+}

@@ -1,0 +1,581 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\Huawei\\RiyaziyyatLab\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\data\\appdbcontextfactory.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:data\\appdbcontextfactory.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\data\\appdbcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:data\\appdbcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\data\\dbinitializer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:data\\dbinitializer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\models\\theorygroup.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:models\\theorygroup.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\models\\material.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:models\\material.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\models\\quizquestion.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:models\\quizquestion.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\models\\question.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:models\\question.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\models\\lesson.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:models\\lesson.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\wwwroot\\css\\riyaziyyat.css||{A5401142-F49D-43DB-90B1-F57BA349E55C}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:wwwroot\\css\\riyaziyyat.css||{A5401142-F49D-43DB-90B1-F57BA349E55C}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\components\\layout\\navmenu.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:components\\layout\\navmenu.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\components\\pages\\ders.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:components\\pages\\ders.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\components\\pages\\dersler.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:components\\pages\\dersler.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\components\\layout\\mainlayout.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:components\\layout\\mainlayout.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\services\\themeservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:services\\themeservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\components\\app.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:components\\app.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\wwwroot\\app.css||{A5401142-F49D-43DB-90B1-F57BA349E55C}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:wwwroot\\app.css||{A5401142-F49D-43DB-90B1-F57BA349E55C}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\wwwroot\\js\\theme.js||{14D17961-FE51-464D-9111-C4AF11D7D99A}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:wwwroot\\js\\theme.js||{14D17961-FE51-464D-9111-C4AF11D7D99A}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\components\\pages\\home.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:components\\pages\\home.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\components\\_imports.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:components\\_imports.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\components\\pages\\tekrar.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:components\\pages\\tekrar.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\components\\pages\\yoxla.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:components\\pages\\yoxla.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\services\\reviewservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:services\\reviewservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\models\\reviewitem.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:models\\reviewitem.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\services\\contentservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:services\\contentservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\services\\pregressservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:services\\pregressservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\models\\pregressstate.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:models\\pregressstate.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\models\\pregresssummary.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:models\\pregresssummary.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\models\\attempt.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:models\\attempt.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\services\\answercheckservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:services\\answercheckservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\models\\answerresult.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:models\\answerresult.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|c:\\users\\huawei\\riyaziyyatlab\\models\\contentroot.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{23F57E99-799F-C765-C4EC-4716DE3B6D93}|RiyaziyyatLab.csproj|solutionrelative:models\\contentroot.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "AppDbContextFactory.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Data\\AppDbContextFactory.cs",
+              "RelativeDocumentMoniker": "Data\\AppDbContextFactory.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Data\\AppDbContextFactory.cs",
+              "RelativeToolTip": "Data\\AppDbContextFactory.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAwAAABFAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-11T15:14:49.523Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "DbInitializer.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Data\\DbInitializer.cs",
+              "RelativeDocumentMoniker": "Data\\DbInitializer.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Data\\DbInitializer.cs",
+              "RelativeToolTip": "Data\\DbInitializer.cs",
+              "ViewState": "AgIAAAsAAAAAAAAAAAAcwCgAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-11T13:31:30.414Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "appsettings.json",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\appsettings.json",
+              "RelativeDocumentMoniker": "appsettings.json",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\appsettings.json",
+              "RelativeToolTip": "appsettings.json",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAsAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2026-12-11T13:27:47.682Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "AppDbContext.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Data\\AppDbContext.cs",
+              "RelativeDocumentMoniker": "Data\\AppDbContext.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Data\\AppDbContext.cs",
+              "RelativeToolTip": "Data\\AppDbContext.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-11T13:26:25.762Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 10,
+              "Title": "Riyaziyyat.css",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\wwwroot\\css\\Riyaziyyat.css",
+              "RelativeDocumentMoniker": "wwwroot\\css\\Riyaziyyat.css",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\wwwroot\\css\\Riyaziyyat.css",
+              "RelativeToolTip": "wwwroot\\css\\Riyaziyyat.css",
+              "ViewState": "AgIAAKcAAAAAAAAAAAAAwNMBAAAFAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003000|",
+              "WhenOpened": "2026-12-11T11:52:02.452Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 12,
+              "Title": "Ders.razor",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Components\\Pages\\Ders.razor",
+              "RelativeDocumentMoniker": "Components\\Pages\\Ders.razor",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Components\\Pages\\Ders.razor",
+              "RelativeToolTip": "Components\\Pages\\Ders.razor",
+              "ViewState": "AgIAAFkAAAAAAAAAAAAcwHYAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-12-11T12:44:40.274Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 9,
+              "Title": "Lesson.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\Lesson.cs",
+              "RelativeDocumentMoniker": "Models\\Lesson.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\Lesson.cs",
+              "RelativeToolTip": "Models\\Lesson.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA4AAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-10T18:05:32.757Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Program.cs",
+              "RelativeDocumentMoniker": "Program.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Program.cs",
+              "RelativeToolTip": "Program.cs",
+              "ViewState": "AgIAAAMAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-10T18:17:26.981Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 11,
+              "Title": "NavMenu.razor",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Components\\Layout\\NavMenu.razor",
+              "RelativeDocumentMoniker": "Components\\Layout\\NavMenu.razor",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Components\\Layout\\NavMenu.razor",
+              "RelativeToolTip": "Components\\Layout\\NavMenu.razor",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAACEAAAAGAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-12-11T11:34:26.285Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 8,
+              "Title": "Question.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\Question.cs",
+              "RelativeDocumentMoniker": "Models\\Question.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\Question.cs",
+              "RelativeToolTip": "Models\\Question.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABAAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-10T18:09:22.845Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 26,
+              "Title": "PregressService.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Services\\PregressService.cs",
+              "RelativeDocumentMoniker": "Services\\PregressService.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Services\\PregressService.cs",
+              "RelativeToolTip": "Services\\PregressService.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAFoAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-11T10:30:30.139Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "QuizQuestion.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\QuizQuestion.cs",
+              "RelativeDocumentMoniker": "Models\\QuizQuestion.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\QuizQuestion.cs",
+              "RelativeToolTip": "Models\\QuizQuestion.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABAAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-10T18:11:10.774Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "Material.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\Material.cs",
+              "RelativeDocumentMoniker": "Models\\Material.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\Material.cs",
+              "RelativeToolTip": "Models\\Material.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAoAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-10T18:13:22.77Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "TheoryGroup.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\TheoryGroup.cs",
+              "RelativeDocumentMoniker": "Models\\TheoryGroup.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\TheoryGroup.cs",
+              "RelativeToolTip": "Models\\TheoryGroup.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABIAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-10T18:15:03.642Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 27,
+              "Title": "PregressState.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\PregressState.cs",
+              "RelativeDocumentMoniker": "Models\\PregressState.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\PregressState.cs",
+              "RelativeToolTip": "Models\\PregressState.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAYAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-11T10:55:00.138Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 21,
+              "Title": "Tekrar.razor",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Components\\Pages\\Tekrar.razor",
+              "RelativeDocumentMoniker": "Components\\Pages\\Tekrar.razor",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Components\\Pages\\Tekrar.razor",
+              "RelativeToolTip": "Components\\Pages\\Tekrar.razor",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-12-11T11:08:10.834Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 16,
+              "Title": "App.razor",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Components\\App.razor",
+              "RelativeDocumentMoniker": "Components\\App.razor",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Components\\App.razor",
+              "RelativeToolTip": "Components\\App.razor",
+              "ViewState": "AgIAAAYAAAAAAAAAAAAAAB0AAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-12-11T11:25:48.027Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 18,
+              "Title": "theme.js",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\wwwroot\\js\\theme.js",
+              "RelativeDocumentMoniker": "wwwroot\\js\\theme.js",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\wwwroot\\js\\theme.js",
+              "RelativeToolTip": "wwwroot\\js\\theme.js",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA0AAAACAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001646|",
+              "WhenOpened": "2026-12-11T11:42:53.671Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 17,
+              "Title": "app.css",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\wwwroot\\app.css",
+              "RelativeDocumentMoniker": "wwwroot\\app.css",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\wwwroot\\app.css",
+              "RelativeToolTip": "wwwroot\\app.css",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003000|",
+              "WhenOpened": "2026-12-11T11:45:54.24Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 13,
+              "Title": "Dersler.razor",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Components\\Pages\\Dersler.razor",
+              "RelativeDocumentMoniker": "Components\\Pages\\Dersler.razor",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Components\\Pages\\Dersler.razor",
+              "RelativeToolTip": "Components\\Pages\\Dersler.razor",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAD0AAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-12-11T12:43:39.645Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 15,
+              "Title": "ThemeService.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Services\\ThemeService.cs",
+              "RelativeDocumentMoniker": "Services\\ThemeService.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Services\\ThemeService.cs",
+              "RelativeToolTip": "Services\\ThemeService.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABgAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-11T11:48:56.541Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 14,
+              "Title": "MainLayout.razor",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Components\\Layout\\MainLayout.razor",
+              "RelativeDocumentMoniker": "Components\\Layout\\MainLayout.razor",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Components\\Layout\\MainLayout.razor",
+              "RelativeToolTip": "Components\\Layout\\MainLayout.razor",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA4AAAAfAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-12-11T11:35:08.333Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 22,
+              "Title": "Yoxla.razor",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Components\\Pages\\Yoxla.razor",
+              "RelativeDocumentMoniker": "Components\\Pages\\Yoxla.razor",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Components\\Pages\\Yoxla.razor",
+              "RelativeToolTip": "Components\\Pages\\Yoxla.razor",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-12-10T21:57:40.681Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 31,
+              "Title": "AnswerResult.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\AnswerResult.cs",
+              "RelativeDocumentMoniker": "Models\\AnswerResult.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\AnswerResult.cs",
+              "RelativeToolTip": "Models\\AnswerResult.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAgAAAAEAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-10T21:48:46.269Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 19,
+              "Title": "Home.razor",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Components\\Pages\\Home.razor",
+              "RelativeDocumentMoniker": "Components\\Pages\\Home.razor",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Components\\Pages\\Home.razor",
+              "RelativeToolTip": "Components\\Pages\\Home.razor",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAACEAAAAGAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-12-10T21:40:01.985Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 24,
+              "Title": "ReviewItem.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\ReviewItem.cs",
+              "RelativeDocumentMoniker": "Models\\ReviewItem.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\ReviewItem.cs",
+              "RelativeToolTip": "Models\\ReviewItem.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAgAAAAcAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-11T10:58:29.529Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 20,
+              "Title": "_Imports.razor",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Components\\_Imports.razor",
+              "RelativeDocumentMoniker": "Components\\_Imports.razor",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Components\\_Imports.razor",
+              "RelativeToolTip": "Components\\_Imports.razor",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-12-10T21:38:51.512Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 23,
+              "Title": "ReviewService.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Services\\ReviewService.cs",
+              "RelativeDocumentMoniker": "Services\\ReviewService.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Services\\ReviewService.cs",
+              "RelativeToolTip": "Services\\ReviewService.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAC0AAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-11T10:59:17.145Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 29,
+              "Title": "Attempt.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\Attempt.cs",
+              "RelativeDocumentMoniker": "Models\\Attempt.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\Attempt.cs",
+              "RelativeToolTip": "Models\\Attempt.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAIAAAAYAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-11T10:27:39.291Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 25,
+              "Title": "ContentService.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Services\\ContentService.cs",
+              "RelativeDocumentMoniker": "Services\\ContentService.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Services\\ContentService.cs",
+              "RelativeToolTip": "Services\\ContentService.cs",
+              "ViewState": "AgIAABsAAAAAAAAAAAAowB4AAAA2AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-10T21:36:16.794Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 28,
+              "Title": "PregressSummary.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\PregressSummary.cs",
+              "RelativeDocumentMoniker": "Models\\PregressSummary.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\PregressSummary.cs",
+              "RelativeToolTip": "Models\\PregressSummary.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-11T10:28:49.927Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 30,
+              "Title": "AnswerCheckService.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Services\\AnswerCheckService.cs",
+              "RelativeDocumentMoniker": "Services\\AnswerCheckService.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Services\\AnswerCheckService.cs",
+              "RelativeToolTip": "Services\\AnswerCheckService.cs",
+              "ViewState": "AgIAACoAAAAAAAAAAAAYwEIAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-10T21:51:38.923Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 32,
+              "Title": "ContentRoot.cs",
+              "DocumentMoniker": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\ContentRoot.cs",
+              "RelativeDocumentMoniker": "Models\\ContentRoot.cs",
+              "ToolTip": "C:\\Users\\Huawei\\RiyaziyyatLab\\Models\\ContentRoot.cs",
+              "RelativeToolTip": "Models\\ContentRoot.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAoAAAA+AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-10T18:16:05.902Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

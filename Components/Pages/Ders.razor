@@ -1,0 +1,119 @@
+﻿@page "/ders/{Id}"
+@inject ContentService Content
+@inject ProgressService Progress
+
+@if (lesson is null)
+{
+    <PageTitle>Dərs tapılmadı</PageTitle>
+    <h1>Dərs tapılmadı</h1>
+    <p><a href="dersler">← Dərslərə qayıt</a></p>
+}
+else
+{
+    <PageTitle>@lesson.Title</PageTitle>
+
+    <p class="crumb"><a href="dersler">Dərslər</a> / @lesson.Category</p>
+    <h1>@lesson.Title</h1>
+    <p>@lesson.Description</p>
+
+    @if (!string.IsNullOrWhiteSpace(lesson.Formula))
+    {
+        <h2>Düstur</h2>
+        <div class="formula-box">@lesson.Formula</div>
+    }
+
+    @if (lesson.Steps.Count > 0)
+    {
+        <h2>Addımlar</h2>
+        <ol class="steps">
+            @foreach (var step in lesson.Steps)
+            {
+                <li>@step</li>
+            }
+        </ol>
+    }
+
+    @if (lesson.Example.Count > 0)
+    {
+        <h2>Nümunə</h2>
+        <div class="example-box">
+            @foreach (var line in lesson.Example)
+            {
+                <p>@line</p>
+            }
+        </div>
+    }
+
+    <h2>Məşq</h2>
+    <p class="muted">
+        Bu dərs üçün <b>@questionCount</b> məşq və <b>@quizCount</b> test sualı var
+        (həll etmə hissəsi 12-ci mərhələdə qoşulacaq).
+    </p>
+
+    <div class="lesson-actions">
+        @if (Progress.IsLessonCompleted(lesson.Id))
+        {
+            <span class="badge-done">✔ Bu dərs bitib</span>
+        }
+        else
+        {
+            <button @onclick="Complete">Dərsi bitmiş say</button>
+        }
+    </div>
+
+    <div class="lesson-nav">
+        @if (prev is not null)
+        {
+            <a class="nav-pill" href="ders/@prev.Id">← @prev.Title</a>
+        }
+
+        @if (next is not null)
+        {
+            <a class="nav-pill next" href="ders/@next.Id">@next.Title →</a>
+        }
+    </div>
+}
+
+@code {
+    [Parameter]
+    public string Id { get; set; } = "";
+
+    private Lesson? lesson;
+    private Lesson? prev;
+    private Lesson? next;
+    private int questionCount;
+    private int quizCount;
+
+    protected override void OnParametersSet()
+    {
+        lesson = Content.GetLesson(Id);
+        prev = null;
+        next = null;
+
+        if (lesson is null)
+            return;
+
+        var all = Content.GetLessons().ToList();
+        var index = all.FindIndex(l => l.Id == Id);
+
+        if (index > 0) prev = all[index - 1];
+        if (index < all.Count - 1) next = all[index + 1];
+
+        questionCount = Content.GetQuestionsForLesson(Id).Count();
+        quizCount = Content.GetQuizForLesson(Id).Count();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Progress.EnsureLoadedAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task Complete()
+    {
+        await Progress.MarkLessonCompletedAsync(Id);
+    }
+}
