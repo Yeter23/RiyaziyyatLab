@@ -1,0 +1,59 @@
+﻿@page "/testler"
+@using RiyaziyyatLab.Models
+@using RiyaziyyatLab.Services
+@inject ContentService ContentService
+
+<h3 class="mb-4">Testlər</h3>
+
+@if (quizzes == null)
+{
+    <p><em>Yüklənir...</em></p>
+}
+else if (!quizzes.Any())
+{
+    <p>Heç bir test tapılmadı.</p>
+}
+else
+{
+    <div class="row">
+        @foreach (var q in quizzes)
+        {
+            <div class="col-md-6 mb-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title">@q.Prompt</h5>
+                        <div class="list-group list-group-flush mt-3">
+                            @for (int i = 0; i < q.Options.Count; i++)
+                            {
+                                var optionClass = "list-group-item";
+                                var icon = "";
+
+                                if (i == q.Correct)
+                                {
+                                    optionClass += " list-group-item-success fw-bold";
+                                    icon = "✔ ";
+                                }
+
+                                <div class="@optionClass">
+                                    @icon @q.Options[i]
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <div class="card-footer bg-light">
+                        <small class="text-muted"><strong>İzah:</strong> @q.Explanation</small>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<QuizQuestion>? quizzes;
+
+    protected override async Task OnInitializedAsync()
+    {
+        quizzes = await ContentService.GetQuizAsync();
+    }
+}

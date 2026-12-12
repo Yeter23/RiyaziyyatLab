@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("RiyaziyyatLab")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+28eb6044c5eddda52bc582c6d32da2bce30299db")]
 [assembly: System.Reflection.AssemblyProductAttribute("RiyaziyyatLab")]
 [assembly: System.Reflection.AssemblyTitleAttribute("RiyaziyyatLab")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

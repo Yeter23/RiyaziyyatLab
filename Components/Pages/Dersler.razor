@@ -1,62 +1,79 @@
 ﻿@page "/dersler"
-@inject ContentService Content
-@inject ProgressService Progress
+@using RiyaziyyatLab.Models
+@using RiyaziyyatLab.Services
+@inject ContentService ContentService
 
-<PageTitle>Dərslər</PageTitle>
+<h3 class="mb-4">Dərslər</h3>
 
-<h1>Dərslər</h1>
-<p class="muted">Mövzunu seç və sıfırdan öyrən.</p>
+<div class="mb-4">
+    <button class="btn @(selectedCategory == null ? "btn-primary" : "btn-outline-primary") me-2 mb-2"
+            @onclick="() => SelectCategory(null)">
+        Hamısı
+    </button>
 
-<input class="search-input" @bind="search" @bind:event="oninput" placeholder="Dərs axtar..." />
-
-@if (!Content.GetLessons().Any(Matches))
-{
-    <p class="muted">Heç nə tapılmadı.</p>
-}
-
-@foreach (var category in Content.GetCategories())
-{
-    var lessons = Content.GetLessonsByCategory(category).Where(Matches).ToList();
-
-    if (lessons.Count > 0)
+    @if (categories != null)
     {
-        <h2>@category</h2>
-
-        <div class="lab-grid">
-            @foreach (var lesson in lessons)
-            {
-                <a class="lab-card lesson-card" href="ders/@lesson.Id">
-                    <h3>@lesson.Title</h3>
-                    <p class="muted clamp">@lesson.Description</p>
-
-                    @if (Progress.IsLessonCompleted(lesson.Id))
-                    {
-                        <span class="badge-done">✔ Bitib</span>
-                    }
-                </a>
-            }
-        </div>
+        @foreach (var cat in categories)
+        {
+            <button class="btn @(selectedCategory == cat ? "btn-primary" : "btn-outline-primary") me-2 mb-2"
+                    @onclick="() => SelectCategory(cat)">
+                @cat
+            </button>
+        }
     }
+</div>
+
+@if (filteredLessons == null)
+{
+    <p><em>Yüklənir...</em></p>
+}
+else if (!filteredLessons.Any())
+{
+    <p>Bu kateqoriyada dərs tapılmadı.</p>
+}
+else
+{
+    <div class="row">
+        @foreach (var lesson in filteredLessons)
+        {
+            <div class="col-md-6 mb-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <span class="badge bg-secondary mb-2">@lesson.Category</span>
+                        <h5 class="card-title">@lesson.Title</h5>
+                        <p class="card-text text-muted">@lesson.Description</p>
+                        <a href="/ders/@lesson.Id" class="btn btn-sm btn-primary mt-2">Dərsə keç</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
 }
 
 @code {
-    private string search = "";
+    private List<Lesson>? allLessons;
+    private List<Lesson>? filteredLessons;
+    private List<string>? categories;
+    private string? selectedCategory;
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    protected override async Task OnInitializedAsync()
     {
-        if (firstRender)
-        {
-            await Progress.EnsureLoadedAsync();
-            StateHasChanged();
-        }
+        allLessons = await ContentService.GetLessonsAsync();
+        categories = allLessons.Select(l => l.Category).Distinct().ToList();
+        FilterLessons();
     }
 
-    private bool Matches(Lesson lesson)
+    private void SelectCategory(string? category)
     {
-        if (string.IsNullOrWhiteSpace(search))
-            return true;
+        selectedCategory = category;
+        FilterLessons();
+    }
 
-        return lesson.Title.Contains(search, StringComparison.OrdinalIgnoreCase)
-            || lesson.Description.Contains(search, StringComparison.OrdinalIgnoreCase);
+    private void FilterLessons()
+    {
+        if (selectedCategory == null)
+            filteredLessons = allLessons;
+        else
+            filteredLessons = allLessons?.Where(l => l.Category == selectedCategory).ToList();
     }
 }

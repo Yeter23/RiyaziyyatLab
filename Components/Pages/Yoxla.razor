@@ -1,118 +1,118 @@
 ﻿@page "/yoxla"
+@using RiyaziyyatLab.Models
+@using RiyaziyyatLab.Services
+@inject ContentService ContentService
+@inject ProgressService ProgressService
 
-@inject ContentService Content
-@inject AnswerCheckService Checker
-@inject ProgressService Progress
+<h3 class="mb-4">Bilik Yoxlaması</h3>
 
-<PageTitle>Cavab yoxlama testi</PageTitle>
-
-<h1>Cavab yoxlama testi</h1>
-
-<h3>1. Açıq cavablı məşq</h3>
-
-@if (question is not null)
+@if (questions == null)
 {
-    <p><strong>@question.Prompt</strong></p>
-
-    <input @bind="userAnswer" @bind:event="oninput" placeholder="Cavabını yaz" />
-    <button @onclick="CheckOpen">Yoxla</button>
-
-    @if (openResult is not null)
-    {
-        <ResultView Result="openResult" />
-    }
+    <p><em>Testlər yüklənir...</em></p>
 }
-
-<hr />
-
-<h3>2. Test sualı</h3>
-
-@if (quiz is not null)
+else if (!questions.Any())
 {
-    <p><strong>@quiz.Prompt</strong></p>
-
-    @for (int i = 0; i < quiz.Options.Count; i++)
-    {
-        var index = i;
-        <button @onclick="() => CheckQuiz(index)">@quiz.Options[index]</button>
-    }
-
-    @if (quizResult is not null)
-    {
-        <ResultView Result="quizResult" />
-    }
+    <p>Heç bir test sualı tapılmadı.</p>
 }
-
-<hr />
-
-<h3>3. Tərəqqi</h3>
-
-@{
-    var summary = Progress.GetSummary();
-    var wrongIds = Progress.GetWrongQuestionIds();
-}
-
-<p>
-    Cəhd: <b>@summary.TotalAttempts</b> ·
-    Düz: <b>@summary.CorrectAttempts</b> ·
-    Dəqiqlik: <b>@summary.Accuracy%</b>
-</p>
-
-<p>Bitmiş dərs sayı: <b>@summary.CompletedLessons</b></p>
-
-<p>Təkrar etməli suallar: <b>@(wrongIds.Count == 0 ? "yoxdur" : string.Join(", ", wrongIds))</b></p>
-
-<button @onclick="CompleteLesson">"b1" dərsini bitmiş say</button>
-<button @onclick="ResetProgress">Tərəqqini sıfırla</button>
-
-@if (Progress.IsLessonCompleted("b1"))
+else
 {
-    <span style="color:green"> ✔ b1 dərsi bitib</span>
+    @if (currentIndex < questions.Count)
+    {
+        var q = questions[currentIndex];
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Sual @(currentIndex + 1) / @questions.Count</h5>
+                <p class="lead">@q.Prompt</p>
+
+                <div class="list-group mb-3">
+                    @foreach (var option in q.Options)
+                    {
+                        <button class="list-group-item list-group-item-action @(selectedOption == option ? "active" : "")"
+                                @onclick="() => SelectOption(option)">
+                            @option
+                        </button>
+                    }
+                </div>
+
+                @if (showResult)
+                {
+                    <div class="alert @(isCorrect ? "alert-success" : "alert-danger") mt-3">
+                        @if (isCorrect)
+                        {
+                            <strong>✔ Düzgün cavab!</strong>
+                        }
+                        else
+                        {
+                            <strong>❌ Səhv cavab.</strong>
+                            <span>Düzgün cavab: @q.Options[q.Correct]</span>
+                        }
+                        <p class="mb-0 mt-2"><small>@q.Explanation</small></p>
+                    </div>
+                }
+
+                <div class="mt-3">
+                    @if (!showResult)
+                    {
+                        <button class="btn btn-primary" @onclick="CheckAnswer" disabled="@(selectedOption == null)">
+                            Cavabı yoxla
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="btn btn-success" @onclick="NextQuestion">
+                            @(currentIndex + 1 < questions.Count ? "Növbəti sual" : "Testi bitir")
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info text-center">
+            <h4>Test tamamlandı!</h4>
+            <p>Nəticələriniz yadda saxlanıldı.</p>
+            <a href="/" class="btn btn-primary">Ana səhifəyə qayıt</a>
+        </div>
+    }
 }
 
 @code {
-    private Question? question;
-    private QuizQuestion? quiz;
-    private string userAnswer = "";
-    private AnswerResult? openResult;
-    private AnswerResult? quizResult;
+    private List<QuizQuestion>? questions;
+    private int currentIndex = 0;
+    private string? selectedOption;
+    private bool showResult = false;
+    private bool isCorrect = false;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        question = Content.GetQuestionsForLesson("b1").First();
-        quiz = Content.GetQuizForLesson("b1").First();
+        questions = await ContentService.GetQuizAsync();
+        await ProgressService.EnsureLoadedAsync();
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private void SelectOption(string option)
     {
-        if (firstRender)
-        {
-            await Progress.EnsureLoadedAsync();
-            StateHasChanged();
-        }
+        if (showResult) return;
+        selectedOption = option;
     }
 
-    private async Task CheckOpen()
+    private async Task CheckAnswer()
     {
-        openResult = Checker.CheckOpen(question!, userAnswer);
-        await Progress.RecordAttemptAsync(question!.Id, question.LessonId, openResult.IsCorrect);
+        if (selectedOption == null || questions == null) return;
+
+        var q = questions[currentIndex];
+        isCorrect = selectedOption == q.Options[q.Correct];
+        showResult = true;
+
+        // Cavabı bazaya yaz
+        await ProgressService.RecordAttemptAsync(q.Id, selectedOption, isCorrect, q.LessonId);
     }
 
-    private async Task CheckQuiz(int selectedIndex)
+    private void NextQuestion()
     {
-        quizResult = Checker.CheckQuiz(quiz!, selectedIndex);
-        await Progress.RecordAttemptAsync(quiz!.Id, quiz.LessonId, quizResult.IsCorrect);
-    }
-
-    private async Task CompleteLesson()
-    {
-        await Progress.MarkLessonCompletedAsync("b1");
-    }
-
-    private async Task ResetProgress()
-    {
-        await Progress.ResetAsync();
-        openResult = null;
-        quizResult = null;
+        currentIndex++;
+        selectedOption = null;
+        showResult = false;
+        isCorrect = false;
     }
 }

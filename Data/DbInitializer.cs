@@ -34,6 +34,19 @@ public static class DbInitializer
 
         db.SaveChanges();
 
+        // İlk Admin istifadəçisini yarat (əgər yoxdursa)
+        if (!db.Users.Any(u => u.Username == "admin"))
+        {
+            var admin = new User
+            {
+                Username = "admin",
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword("admin123"),
+                Role = "Admin"
+            };
+            db.Users.Add(admin);
+            db.SaveChanges();
+        }
+
         System.Diagnostics.Debug.WriteLine(
             $"Seed: {db.Lessons.Count()} dərs, {db.Questions.Count()} məşq, " +
             $"{db.QuizQuestions.Count()} test, {db.Materials.Count()} material");

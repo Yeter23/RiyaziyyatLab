@@ -1,45 +1,101 @@
-﻿using System.Text.Json;
+﻿using Microsoft.EntityFrameworkCore;
+using RiyaziyyatLab.Data;
 using RiyaziyyatLab.Models;
 
 namespace RiyaziyyatLab.Services;
 
 public class ContentService
 {
-    private readonly ContentRoot _content;
+    private readonly IDbContextFactory<AppDbContext> _dbFactory;
 
-    public ContentService(IWebHostEnvironment env)
+    public ContentService(IDbContextFactory<AppDbContext> dbFactory)
     {
-        var path = Path.Combine(env.ContentRootPath, "Data", "riyaziyyat-content.json");
-        var json = File.ReadAllText(path);
-
-        _content = JsonSerializer.Deserialize<ContentRoot>(json,
-            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
-            ?? new ContentRoot();
+        _dbFactory = dbFactory;
     }
 
-    public IReadOnlyList<Lesson> GetLessons() => _content.Lessons;
+    // === ASİNXRON METODLAR (Yeni frontend üçün) ===
+    public async Task<List<Lesson>> GetLessonsAsync()
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        return await db.Lessons.OrderBy(l => l.SortOrder).ToListAsync();
+    }
 
-    public Lesson? GetLesson(string id) =>
-        _content.Lessons.FirstOrDefault(l => l.Id == id);
+    public async Task<List<Question>> GetQuestionsAsync()
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        return await db.Questions.OrderBy(q => q.SortOrder).ToListAsync();
+    }
 
-    public IEnumerable<string> GetCategories() =>
-        _content.Lessons.Select(l => l.Category).Distinct();
-    public Question? GetQuestion(string id) =>
-    _content.Questions.FirstOrDefault(q => q.Id == id);
+    public async Task<List<QuizQuestion>> GetQuizAsync()
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        return await db.QuizQuestions.OrderBy(q => q.SortOrder).ToListAsync();
+    }
 
-    public QuizQuestion? GetQuizQuestion(string id) =>
-        _content.Quiz.FirstOrDefault(q => q.Id == id);
+    public async Task<List<Material>> GetMaterialsAsync()
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        return await db.Materials.OrderBy(m => m.SortOrder).ToListAsync();
+    }
 
-    public IEnumerable<Lesson> GetLessonsByCategory(string category) =>
-        _content.Lessons.Where(l => l.Category == category);
+    public async Task<Lesson?> GetLessonByIdAsync(string id)
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        return await db.Lessons.FirstOrDefaultAsync(l => l.Id == id);
+    }
 
-    public IEnumerable<Question> GetQuestionsForLesson(string lessonId) =>
-        _content.Questions.Where(q => q.LessonId == lessonId);
+    // === SİNXON METODLAR (Köhnə frontend kodları üçün) ===
+    public List<Lesson> GetLessons()
+    {
+        using var db = _dbFactory.CreateDbContext();
+        return db.Lessons.OrderBy(l => l.SortOrder).ToList();
+    }
 
-    public IEnumerable<QuizQuestion> GetQuizForLesson(string lessonId) =>
-        _content.Quiz.Where(q => q.LessonId == lessonId);
+    public Lesson? GetLesson(string id)
+    {
+        using var db = _dbFactory.CreateDbContext();
+        return db.Lessons.FirstOrDefault(l => l.Id == id);
+    }
 
-    public IReadOnlyList<Material> GetMaterials() => _content.Materials;
+    public List<string> GetCategories()
+    {
+        using var db = _dbFactory.CreateDbContext();
+        return db.Lessons.Select(l => l.Category).Distinct().ToList();
+    }
 
-    public IReadOnlyList<TheoryGroup> GetTheory() => _content.Theory;
+    public List<Lesson> GetLessonsByCategory(string category)
+    {
+        using var db = _dbFactory.CreateDbContext();
+        return db.Lessons.Where(l => l.Category == category).OrderBy(l => l.SortOrder).ToList();
+    }
+
+    public List<Material> GetMaterials()
+    {
+        using var db = _dbFactory.CreateDbContext();
+        return db.Materials.OrderBy(m => m.SortOrder).ToList();
+    }
+
+    public Question? GetQuestion(string id)
+    {
+        using var db = _dbFactory.CreateDbContext();
+        return db.Questions.FirstOrDefault(q => q.Id == id);
+    }
+
+    public List<Question> GetQuestionsForLesson(string lessonId)
+    {
+        using var db = _dbFactory.CreateDbContext();
+        return db.Questions.Where(q => q.LessonId == lessonId).OrderBy(q => q.SortOrder).ToList();
+    }
+
+    public List<QuizQuestion> GetQuizForLesson(string lessonId)
+    {
+        using var db = _dbFactory.CreateDbContext();
+        return db.QuizQuestions.Where(q => q.LessonId == lessonId).OrderBy(q => q.SortOrder).ToList();
+    }
+
+    public QuizQuestion? GetQuizQuestion(string id)
+    {
+        using var db = _dbFactory.CreateDbContext();
+        return db.QuizQuestions.FirstOrDefault(q => q.Id == id);
+    }
 }

@@ -1,0 +1,18 @@
+# Build nəticələri
+bin/
+obj/
+
+# SQLite bazası
+*.db
+*.db-shm
+*.db-wal
+
+# Visual Studio
+.vs/
+
+# Postman
+postman/
+
+# Digər
+*.user
+*.suo
