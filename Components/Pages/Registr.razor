@@ -1,0 +1,55 @@
+﻿@page "/register"
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject NavigationManager Nav
+
+<h3 class="mb-4">Qeydiyyatdan Keç</h3>
+
+<div class="row">
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">İstifadəçi adı</label>
+                    <input type="text" class="form-control" @bind="username" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Şifrə</label>
+                    <input type="password" class="form-control" @bind="password" />
+                </div>
+                <button class="btn btn-success w-100" @onclick="HandleRegister">Qeydiyyatdan Keç</button>
+            </div>
+        </div>
+        @if (!string.IsNullOrEmpty(message))
+        {
+            <div class="alert @(isError ? "alert-danger" : "alert-success") mt-3">@message</div>
+        }
+    </div>
+</div>
+
+@code {
+    private string username = "";
+    private string password = "";
+    private string message = "";
+    private bool isError = false;
+
+    private async Task HandleRegister()
+    {
+        message = "";
+        var registerData = new { username, password };
+        var response = await Http.PostAsJsonAsync("api/Auth/register", registerData);
+
+        if (response.IsSuccessStatusCode)
+        {
+            message = "Qeydiyyat uğurludur! İndi daxil ola bilərsiniz.";
+            isError = false;
+            await Task.Delay(2000);
+            Nav.NavigateTo("/login");
+        }
+        else
+        {
+            message = "Bu istifadəçi adı artıq mövcuddur.";
+            isError = true;
+        }
+    }
+}

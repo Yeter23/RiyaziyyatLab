@@ -1,0 +1,14 @@
+# RiyaziyyatLab
+.vs/
+bin/
+obj/
+*.user
+*.suo
+
+# Baza faylları
+*.db
+*.db-shm
+*.db-wal
+
+# Admin panelinden yuklenen fayllar
+Uploads/

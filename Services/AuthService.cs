@@ -10,6 +10,10 @@ namespace RiyaziyyatLab.Services;
 
 public class AuthService
 {
+    // İstifadəçi tapılmayanda da BCrypt işləsin ki, cavab vaxtı eyni olsun
+    private static readonly string DummyHash =
+        BCrypt.Net.BCrypt.HashPassword("vaxt-yoxlamasi-ucun-saxta-parol");
+
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly IConfiguration _config;
 
@@ -19,28 +23,51 @@ public class AuthService
         _config = config;
     }
 
-    public async Task<User?> RegisterAsync(string username, string password)
+    public async Task<User?> RegisterAsync(string username, string password, string role = "Student")
     {
+        username = username.Trim();
+        var lower = username.ToLowerInvariant();
+
         using var db = await _dbFactory.CreateDbContextAsync();
-        if (await db.Users.AnyAsync(u => u.Username == username)) return null;
+
+        // "Admin" və "admin" kimi oxşar adların qarşısını alır
+        if (await db.Users.AnyAsync(u => u.Username.ToLower() == lower))
+            return null;
 
         var user = new User
         {
             Username = username,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(password)
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
+            Role = role
         };
 
         db.Users.Add(user);
-        await db.SaveChangesAsync();
+
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Eyni anda eyni ad yaradılıbsa (unikal indeks tutur)
+            return null;
+        }
+
         return user;
     }
 
     public async Task<string?> LoginAsync(string username, string password)
     {
+        username = username.Trim();
+
         using var db = await _dbFactory.CreateDbContextAsync();
         var user = await db.Users.FirstOrDefaultAsync(u => u.Username == username);
 
-        if (user == null || !BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
+        // İstifadəçi olsa da, olmasa da BCrypt bir dəfə işləyir
+        var hash = user?.PasswordHash ?? DummyHash;
+        var passwordOk = BCrypt.Net.BCrypt.Verify(password, hash);
+
+        if (user == null || !passwordOk)
             return null;
 
         return GenerateJwtToken(user);
@@ -58,11 +85,19 @@ public class AuthService
             new Claim(ClaimTypes.Role, user.Role)
         };
 
+        // Müəllim və Admin tokenləri qısa ömürlüdür, tələbə tokeni daha uzun
+        var lifetime = user.Role == "Student"
+            ? TimeSpan.FromHours(12)
+            : TimeSpan.FromHours(2);
+
+        var now = DateTime.UtcNow;
+
         var token = new JwtSecurityToken(
             issuer: _config["Jwt:Issuer"],
             audience: _config["Jwt:Audience"],
             claims: claims,
-            expires: DateTime.Now.AddDays(7),
+            notBefore: now,
+            expires: now.Add(lifetime),
             signingCredentials: creds
         );
 

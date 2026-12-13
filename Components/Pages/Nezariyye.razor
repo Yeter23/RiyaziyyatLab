@@ -1,0 +1,54 @@
+﻿@page "/nezariyye"
+@using RiyaziyyatLab.Models
+@using RiyaziyyatLab.Services
+@inject ContentService ContentService
+
+<h3 class="mb-4">Nəzəriyyə (Kollokvium Sualları)</h3>
+
+@if (theoryGroups == null)
+{
+    <p><em>Yüklənir...</em></p>
+}
+else if (!theoryGroups.Any())
+{
+    <p>Heç bir nəzəriyyə tapılmadı.</p>
+}
+else
+{
+    <div class="accordion" id="theoryAccordion">
+        @foreach (var group in theoryGroups)
+        {
+            <div class="accordion-item mb-3 shadow-sm">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#collapse-@group.Id" aria-expanded="false">
+                        @group.Title
+                    </button>
+                </h2>
+                <div id="collapse-@group.Id" class="accordion-collapse collapse" data-bs-parent="#theoryAccordion">
+                    <div class="accordion-body">
+                        <ul class="list-group list-group-flush">
+                            @foreach (var item in group.Items)
+                            {
+                                <li class="list-group-item">
+                                    <span class="badge bg-primary me-2">@(group.Items.IndexOf(item) + 1)</span>
+                                    @item.Title
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<TheoryGroup>? theoryGroups;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // ContentService-ə bu metodu əlavə etməliyik
+        theoryGroups = await ContentService.GetTheoryGroupsAsync();
+    }
+}

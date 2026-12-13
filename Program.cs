@@ -8,9 +8,17 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.SwaggerGen;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
-
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
+{
+    throw new InvalidOperationException(
+        "Jwt:Key təyin olunmayıb və ya 32 simvoldan qısadır. " +
+        "dotnet user-secrets set \"Jwt:Key\" \"uzun-tesadufi-aciq\" əmri ilə təyin edin.");
+}
 // === Servislərin Qeydiyyatı ===
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
@@ -40,6 +48,18 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
         };
     });
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("auth", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+});
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
@@ -79,7 +99,7 @@ using (var scope = app.Services.CreateScope())
     using var db = factory.CreateDbContext();
 
     db.Database.Migrate();
-    DbInitializer.Seed(db, app.Environment.ContentRootPath);
+    DbInitializer.Seed(db, app.Environment.ContentRootPath, app.Configuration);
 }
 
 // === Middleware-lər ===
@@ -97,6 +117,7 @@ else
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.UseAntiforgery();
 
 app.MapStaticAssets();

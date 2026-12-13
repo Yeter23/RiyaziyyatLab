@@ -1,0 +1,310 @@
+﻿@page "/admin/materials"
+@using Microsoft.AspNetCore.Components.Forms
+@using System.Net.Http.Headers
+@using System.Net.Http.Json
+@using System.IdentityModel.Tokens.Jwt
+@using System.Security.Claims
+@using RiyaziyyatLab.Models
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<h3 class="mb-4">Materiallar (PDF və şəkillər)</h3>
+
+@if (!ready)
+{
+    <p>Yoxlanılır...</p>
+}
+else if (!canUse)
+{
+    <div class="alert alert-danger">
+        Bu səhifə yalnız Admin və Müəllim üçündür. Əvvəl <a href="/admin">Admin panelə</a> daxil olun,
+        sonra <b>eyni tabda</b> bu səhifəyə qayıdın.
+    </div>
+}
+else
+{
+    <p><a href="/admin">← Admin panelə qayıt</a></p>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert @(isError ? "alert-danger" : "alert-success")">@message</div>
+    }
+
+    <div class="row">
+        <div class="col-md-5">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Yeni material yüklə</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Başlıq</label>
+                        <input type="text" class="form-control" @bind="title" maxlength="200" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Təsvir (ixtiyari)</label>
+                        <input type="text" class="form-control" @bind="description" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Fayl (PDF, PNG, JPG, WebP, ən çox 15 MB)</label>
+                        <InputFile @key="inputKey" class="form-control" OnChange="OnFileSelected"
+                                   accept=".pdf,.png,.jpg,.jpeg,.webp" />
+                    </div>
+                    @if (file is not null)
+                    {
+                        <p class="text-muted small">Seçilib: @file.Name (@(file.Size / 1024) KB)</p>
+                    }
+                    <button class="btn btn-success w-100" @onclick="Upload" disabled="@uploading">
+                        @(uploading ? "Yüklənir..." : "Yüklə")
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Mövcud materiallar</h5>
+                    <button class="btn btn-sm btn-light" @onclick="LoadMaterials">Yenilə</button>
+                </div>
+                <div class="card-body" style="max-height: 600px; overflow-y: auto;">
+                    @if (materials is null)
+                    {
+                        <p>Yüklənir...</p>
+                    }
+                    else if (materials.Count == 0)
+                    {
+                        <p class="text-muted">Material yoxdur.</p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Başlıq</th>
+                                        <th>Növ</th>
+                                        <th>Fayl</th>
+                                        @if (isAdmin)
+                                        {
+                                            <th></th>
+                                        }
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var m in materials)
+                                    {
+                                        <tr>
+                                            <td>@m.Title</td>
+                                            <td>@m.Type</td>
+                                            <td><a href="@m.Url" target="_blank" rel="noopener">Aç</a></td>
+                                            @if (isAdmin)
+                                            {
+                                                <td>
+                                                    <button class="btn btn-sm btn-danger" @onclick="() => Delete(m)">Sil</button>
+                                                </td>
+                                            }
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private const long MaxSize = 15 * 1024 * 1024;
+
+    private bool ready;
+    private bool canUse;
+    private bool isAdmin;
+    private string? token;
+
+    private List<Material>? materials;
+    private string title = "";
+    private string description = "";
+    private IBrowserFile? file;
+    private int inputKey;
+    private bool uploading;
+    private string message = "";
+    private bool isError;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        token = await JS.InvokeAsync<string?>("sessionStorage.getItem", "authToken");
+        var role = GetRole(token);
+        isAdmin = role == "Admin";
+        canUse = role == "Admin" || role == "Teacher";
+        ready = true;
+
+        if (canUse)
+            await LoadMaterials();
+
+        StateHasChanged();
+    }
+
+    private static string? GetRole(string? t)
+    {
+        if (string.IsNullOrEmpty(t)) return null;
+
+        try
+        {
+            var jwt = new JwtSecurityTokenHandler().ReadJwtToken(t);
+            if (jwt.ValidTo < DateTime.UtcNow) return null;
+
+            return jwt.Claims.FirstOrDefault(c => c.Type == "role" || c.Type == ClaimTypes.Role)?.Value;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private HttpRequestMessage Authed(HttpMethod method, string url)
+    {
+        var request = new HttpRequestMessage(method, url);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return request;
+    }
+
+    private void OnFileSelected(InputFileChangeEventArgs e)
+    {
+        file = e.File;
+    }
+
+    private async Task LoadMaterials()
+    {
+        try
+        {
+            using var request = Authed(HttpMethod.Get, "api/Admin/materials");
+            var response = await Http.SendAsync(request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                materials = await response.Content.ReadFromJsonAsync<List<Material>>() ?? new();
+            }
+            else
+            {
+                materials = new();
+                Fail("Materiallar yüklənmədi. Yenidən daxil olmağı yoxlayın.");
+            }
+        }
+        catch
+        {
+            materials = new();
+            Fail("Serverə qoşulmaq mümkün olmadı.");
+        }
+    }
+
+    private async Task Upload()
+    {
+        message = "";
+
+        if (file is null)
+        {
+            Fail("Əvvəl fayl seçin.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            Fail("Başlıq boş ola bilməz.");
+            return;
+        }
+
+        if (file.Size > MaxSize)
+        {
+            Fail("Fayl 15 MB-dan böyük ola bilməz.");
+            return;
+        }
+
+        uploading = true;
+
+        try
+        {
+            using var content = new MultipartFormDataContent();
+            await using var stream = file.OpenReadStream(MaxSize);
+
+            // Fayl adı serverdə istifadə olunmur, ona görə sabit ad veririk
+            content.Add(new StreamContent(stream), "file", "upload");
+            content.Add(new StringContent(title.Trim()), "title");
+            content.Add(new StringContent(description?.Trim() ?? ""), "description");
+
+            using var request = Authed(HttpMethod.Post, "api/Admin/materials");
+            request.Content = content;
+
+            var response = await Http.SendAsync(request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                message = "Material əlavə edildi.";
+                isError = false;
+                title = "";
+                description = "";
+                file = null;
+                inputKey++;               // fayl seçimini sıfırlayır
+                await LoadMaterials();
+            }
+            else if (response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+            {
+                Fail("İcazə yoxdur və ya sessiyanın vaxtı bitib. Yenidən daxil olun.");
+            }
+            else
+            {
+                var text = await response.Content.ReadAsStringAsync();
+                Fail(text.StartsWith("{") || text.Length == 0 ? "Yükləmə uğursuz oldu." : text);
+            }
+        }
+        catch
+        {
+            Fail("Yükləmə uğursuz oldu.");
+        }
+        finally
+        {
+            uploading = false;
+        }
+    }
+
+    private async Task Delete(Material m)
+    {
+        var sure = await JS.InvokeAsync<bool>("confirm", $"\"{m.Title}\" silinsin?");
+        if (!sure) return;
+
+        try
+        {
+            using var request = Authed(HttpMethod.Delete, $"api/Admin/materials/{Uri.EscapeDataString(m.Id)}");
+            var response = await Http.SendAsync(request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                message = "Material silindi.";
+                isError = false;
+                await LoadMaterials();
+            }
+            else if (response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+            {
+                Fail("Silmək üçün Admin icazəsi lazımdır.");
+            }
+            else
+            {
+                Fail("Silmə zamanı xəta baş verdi.");
+            }
+        }
+        catch
+        {
+            Fail("Serverə qoşulmaq mümkün olmadı.");
+        }
+    }
+
+    private void Fail(string text)
+    {
+        message = text;
+        isError = true;
+    }
+}

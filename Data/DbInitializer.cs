@@ -5,7 +5,13 @@ namespace RiyaziyyatLab.Data;
 
 public static class DbInitializer
 {
-    public static void Seed(AppDbContext db, string contentRootPath)
+    public static void Seed(AppDbContext db, string contentRootPath, IConfiguration config)
+    {
+        SeedContent(db, contentRootPath);
+        EnsureAdmin(db, config);
+    }
+
+    private static void SeedContent(AppDbContext db, string contentRootPath)
     {
         // Baza artıq doludursa, təkrar doldurma
         if (db.Lessons.Any())
@@ -34,21 +40,39 @@ public static class DbInitializer
 
         db.SaveChanges();
 
-        // İlk Admin istifadəçisini yarat (əgər yoxdursa)
-        if (!db.Users.Any(u => u.Username == "admin"))
-        {
-            var admin = new User
-            {
-                Username = "admin",
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("admin123"),
-                Role = "Admin"
-            };
-            db.Users.Add(admin);
-            db.SaveChanges();
-        }
-
         System.Diagnostics.Debug.WriteLine(
             $"Seed: {db.Lessons.Count()} dərs, {db.Questions.Count()} məşq, " +
             $"{db.QuizQuestions.Count()} test, {db.Materials.Count()} material");
+    }
+
+    // İlk Admin yalnız konfiqurasiyadan gələn məlumatlarla yaradılır.
+    // Parol kodda YAZILMIR.
+    private static void EnsureAdmin(AppDbContext db, IConfiguration config)
+    {
+        // Admin artıq varsa, toxunma
+        if (db.Users.Any(u => u.Role == "Admin"))
+            return;
+
+        var username = config["Admin:Username"];
+        var password = config["Admin:Password"];
+
+        if (string.IsNullOrWhiteSpace(username) ||
+            string.IsNullOrWhiteSpace(password) ||
+            password.Length < 12 || password.Length > 72)
+        {
+            Console.WriteLine(
+                "XƏBƏRDARLIQ: Admin hesabı yaradılmadı. Admin:Username və Admin:Password " +
+                "(12-72 simvol) təyin edin.");
+            return;
+        }
+
+        db.Users.Add(new User
+        {
+            Username = username.Trim(),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
+            Role = "Admin"
+        });
+
+        db.SaveChanges();
     }
 }

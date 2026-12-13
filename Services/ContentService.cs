@@ -98,4 +98,9 @@ public class ContentService
         using var db = _dbFactory.CreateDbContext();
         return db.QuizQuestions.FirstOrDefault(q => q.Id == id);
     }
+    public async Task<List<TheoryGroup>> GetTheoryGroupsAsync()
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        return await db.TheoryGroups.Include(t => t.Items).ToListAsync();
+    }
 }

@@ -1,64 +1,121 @@
-﻿<div class="brand">
-    <span class="brand-logo">∫</span>
-    <div>
-        <div class="brand-name">Riyaziyyat Lab</div>
-        <div class="brand-sub">Sıfırdan öyrən</div>
+﻿@inject IJSRuntime JS
+@using System.IdentityModel.Tokens.Jwt
+@using System.Security.Claims
+
+<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">RiyaziyyatLab</a>
+        <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
     </div>
 </div>
 
-<nav>
-    <div class="side-label">ÖYRƏNMƏ</div>
+<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
+    <nav class="nav flex-column">
+        <!-- Hər kəs üçün görünənlər -->
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Ana Səhifə
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="dersler">
+                <span class="bi bi-book" aria-hidden="true"></span> Dərslər
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="suallar">
+                <span class="bi bi-pencil-square" aria-hidden="true"></span> Məşqlər
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="testler">
+                <span class="bi bi-check-circle" aria-hidden="true"></span> Testlər
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="yoxla">
+                <span class="bi bi-shield-check" aria-hidden="true"></span> Bilik Yoxlaması
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="nezariyye">
+                <span class="bi bi-book-half" aria-hidden="true"></span> Nəzəriyyə
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="materiallar">
+                <span class="bi bi-file-earmark-text" aria-hidden="true"></span> Materiallar
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="profil">
+                <span class="bi bi-person-circle" aria-hidden="true"></span> Profilim
+            </NavLink>
+        </div>
 
-    <NavLink class="side-link" href="" Match="NavLinkMatch.All">
-        <span class="side-icon">▦</span> Tədris paneli
-    </NavLink>
+        <!-- Yalnız daxil olmayanlar üçün (Login/Register) -->
+        @if (!IsLoggedIn)
+        {
+            <div class="nav-item px-3 mt-3">
+                <NavLink class="nav-link" href="login">
+                    <span class="bi bi-box-arrow-in-right" aria-hidden="true"></span> Daxil Ol
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="register">
+                    <span class="bi bi-person-plus" aria-hidden="true"></span> Qeydiyyat
+                </NavLink>
+            </div>
+        }
 
-    <NavLink class="side-link" href="dersler">
-        <span class="side-icon">📖</span> Dərslər
-    </NavLink>
-
-    <NavLink class="side-link" href="tekrar">
-        <span class="side-icon">↻</span> Təkrarla
-    </NavLink>
-
-    <div class="side-label">SINAQ</div>
-
-    <NavLink class="side-link" href="yoxla">
-        <span class="side-icon">✎</span> Cavab yoxlama testi
-    </NavLink>
-</nav>
-
-<div class="sidebar-footer">
-    Məzmun müəllim materialları əsasında<br />
-    v4.0 · Azərbaycan dili
+        <!-- Yalnız Admin və Müəllim üçün -->
+        @if (IsAdminOrTeacher)
+        {
+            <div class="nav-item px-3 mt-3">
+                <NavLink class="nav-link text-warning" href="admin">
+                    <span class="bi bi-gear" aria-hidden="true"></span> Admin Panel
+                </NavLink>
+            </div>
+        }
+    </nav>
 </div>
-<div class="nav-item px-3">
-    <NavLink class="nav-link" href="dersler">
-        <span class="bi bi-book" aria-hidden="true"></span> Dərslər
-    </NavLink>
-</div>
 
-<div class="nav-item px-3">
-    <NavLink class="nav-link" href="suallar">
-        <span class="bi bi-pencil-square" aria-hidden="true"></span> Məşqlər
-    </NavLink>
-</div>
+@code {
+    private bool collapseNavMenu = true;
+    private bool IsLoggedIn = false;
+    private bool IsAdminOrTeacher = false;
 
+    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
 
+    private void ToggleNavMenu()
+    {
+        collapseNavMenu = !collapseNavMenu;
+    }
 
-<div class="nav-item px-3">
-    <NavLink class="nav-link" href="testler">
-        <span class="bi bi-check-circle" aria-hidden="true"></span> Testlər
-    </NavLink>
-</div>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var token = await JS.InvokeAsync<string>("localStorage.getItem", "authToken");
+            IsLoggedIn = !string.IsNullOrEmpty(token);
 
-<div class="nav-item px-3">
-    <NavLink class="nav-link" href="yoxla">
-        <span class="bi bi-shield-check" aria-hidden="true"></span> Bilik Yoxlaması
-    </NavLink>
-</div>
-<div class="nav-item px-3">
-    <NavLink class="nav-link" href="admin">
-        <span class="bi bi-gear" aria-hidden="true"></span> Admin Panel
-    </NavLink>
-</div>
+            if (IsLoggedIn)
+            {
+                try
+                {
+                    var handler = new JwtSecurityTokenHandler();
+                    var jwtToken = handler.ReadJwtToken(token);
+                    var role = jwtToken.Claims.FirstOrDefault(c => c.Type == "role" || c.Type == ClaimTypes.Role)?.Value;
+                    IsAdminOrTeacher = role == "Admin" || role == "Teacher";
+                }
+                catch
+                {
+                    IsLoggedIn = false;
+                }
+            }
+            StateHasChanged();
+        }
+    }
+}

@@ -1,0 +1,142 @@
+﻿@page "/admin/users"
+@using System.Net.Http.Headers
+@using System.Net.Http.Json
+@using System.IdentityModel.Tokens.Jwt
+@using System.Security.Claims
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<h3 class="mb-4">Yeni istifadəçi yarat</h3>
+
+@if (!ready)
+{
+    <p>Yoxlanılır...</p>
+}
+else if (!isAdmin)
+{
+    <div class="alert alert-danger">
+        Bu səhifə yalnız Admin üçündür. Əvvəl <a href="/admin">Admin panelə</a> daxil olun,
+        sonra <b>eyni tabda</b> bu səhifəyə qayıdın.
+    </div>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-5">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">İstifadəçi adı</label>
+                        <input type="text" class="form-control" @bind="username" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Şifrə (ən azı 6 simvol)</label>
+                        <input type="password" class="form-control" @bind="password" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Rol</label>
+                        <select class="form-select" @bind="role">
+                            <option value="Teacher">Müəllim</option>
+                            <option value="Student">Tələbə</option>
+                            <option value="Admin">Admin</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-success w-100" @onclick="CreateUser">Hesabı yarat</button>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <div class="alert @(isError ? "alert-danger" : "alert-success") mt-3">@message</div>
+            }
+
+            <p class="mt-3"><a href="/admin">← Admin panelə qayıt</a></p>
+        </div>
+    </div>
+}
+
+@code {
+    private bool ready;
+    private bool isAdmin;
+    private string? token;
+    private string username = "";
+    private string password = "";
+    private string role = "Teacher";
+    private string message = "";
+    private bool isError;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        token = await JS.InvokeAsync<string?>("sessionStorage.getItem", "authToken");
+        isAdmin = IsAdminToken(token);
+        ready = true;
+        StateHasChanged();
+    }
+
+    private static bool IsAdminToken(string? t)
+    {
+        if (string.IsNullOrEmpty(t)) return false;
+
+        try
+        {
+            var jwt = new JwtSecurityTokenHandler().ReadJwtToken(t);
+            if (jwt.ValidTo < DateTime.UtcNow) return false;
+
+            var r = jwt.Claims.FirstOrDefault(c => c.Type == "role" || c.Type == ClaimTypes.Role)?.Value;
+            return r == "Admin";
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private async Task CreateUser()
+    {
+        message = "";
+
+        if (username.Trim().Length < 3 || password.Length < 6)
+        {
+            message = "İstifadəçi adı ən azı 3, şifrə ən azı 6 simvol olmalıdır.";
+            isError = true;
+            return;
+        }
+
+        try
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, "api/Auth/create-user")
+            {
+                Content = JsonContent.Create(new { username = username.Trim(), password, role })
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            var response = await Http.SendAsync(request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                message = $"{role} hesabı yaradıldı: {username.Trim()}";
+                isError = false;
+                username = "";
+                password = "";
+            }
+            else if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized ||
+                     response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+            {
+                message = "İcazə yoxdur və ya sessiyanın vaxtı bitib. Admin kimi yenidən daxil olun.";
+                isError = true;
+            }
+            else
+            {
+                message = await response.Content.ReadAsStringAsync();
+                isError = true;
+            }
+        }
+        catch
+        {
+            message = "Serverə qoşulmaq mümkün olmadı.";
+            isError = true;
+        }
+    }
+}

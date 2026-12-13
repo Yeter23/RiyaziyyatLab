@@ -1,0 +1,44 @@
+﻿@page "/materiallar"
+@using RiyaziyyatLab.Models
+@using RiyaziyyatLab.Services
+@inject ContentService ContentService
+
+<h3 class="mb-4">Tədris Materialları</h3>
+
+@if (materials == null)
+{
+    <p><em>Yüklənir...</em></p>
+}
+else if (!materials.Any())
+{
+    <p>Heç bir material tapılmadı.</p>
+}
+else
+{
+    <div class="row">
+        @foreach (var m in materials)
+        {
+            <div class="col-md-4 mb-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <span class="badge bg-secondary mb-2">@m.Type</span>
+                        <h5 class="card-title">@m.Title</h5>
+                        <p class="card-text text-muted">@m.Description</p>
+                        <a href="@m.Url" target="_blank" class="btn btn-outline-primary btn-sm w-100">
+                            Aç / Yüklə
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Material>? materials;
+
+    protected override async Task OnInitializedAsync()
+    {
+        materials = await ContentService.GetMaterialsAsync();
+    }
+}

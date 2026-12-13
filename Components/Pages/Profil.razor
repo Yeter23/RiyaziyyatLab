@@ -1,0 +1,68 @@
+﻿@page "/profil"
+@using RiyaziyyatLab.Services
+@inject ProgressService ProgressService
+
+<h3 class="mb-4">Mənim Profilim və Statistikam</h3>
+
+@if (summary == null)
+{
+    <p><em>Statistika yüklənir...</em></p>
+}
+else
+{
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white text-center p-3 shadow-sm">
+                <h5>Ümumi Cəhd</h5>
+                <h2>@summary.TotalAttempts</h2>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-success text-white text-center p-3 shadow-sm">
+                <h5>Düzgün Cavablar</h5>
+                <h2>@summary.CorrectAttempts</h2>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-info text-white text-center p-3 shadow-sm">
+                <h5>Uğur Faizi</h5>
+                <h2>@summary.Accuracy.ToString("F1")%</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-dark text-white">
+            <h5 class="mb-0">Kateqoriya üzrə düzgün cavablar</h5>
+        </div>
+        <div class="card-body">
+            @if (categoryStats != null && categoryStats.Any())
+            {
+                <ul class="list-group">
+                    @foreach (var stat in categoryStats)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            @stat.Key
+                            <span class="badge bg-primary rounded-pill">@stat.Value düzgün</span>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p>Hələ ki, heç bir statistika yoxdur.</p>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private RiyaziyyatLab.Services.ProgressSummary? summary;
+    private Dictionary<string, int>? categoryStats;
+
+    protected override async Task OnInitializedAsync()
+    {
+        summary = await ProgressService.GetSummaryAsync();
+        categoryStats = await ProgressService.GetCorrectAnswersByCategoryAsync();
+    }
+}

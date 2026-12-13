@@ -44,6 +44,10 @@ public class AppDbContext : DbContext
        .HasForeignKey(a => a.QuestionId)
        .OnDelete(DeleteBehavior.Cascade);
 
+        modelBuilder.Entity<User>()
+    .HasIndex(u => u.Username)
+    .IsUnique();
+
 
 
     }
