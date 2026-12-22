@@ -25,7 +25,10 @@ else
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <span class="fs-4 fw-bold text-primary">@s.Icon</span>
-                                <span class="badge @(s.Category == "Bakalavr" ? "bg-primary" : s.Category == "Əsas fənn" ? "bg-success" : "bg-info")">@s.Category</span>
+                                @if (!string.IsNullOrWhiteSpace(s.Category))
+                                {
+                                    <span class="badge bg-primary">@s.Category</span>
+                                }
                             </div>
                             <h5 class="card-title">@s.Name</h5>
                             <p class="card-text text-muted small">@s.Description</p>
@@ -41,10 +44,10 @@ else
 }
 
 @code {
-    private List<Subject>? subjects;
+    private List<SubjectListItem>? subjects;
 
     protected override async Task OnInitializedAsync()
     {
-        subjects = await ContentService.GetSubjectsAsync();
+        subjects = await ContentService.GetActiveSubjectCardsAsync();
     }
 }

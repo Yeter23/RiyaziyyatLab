@@ -79,7 +79,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        var subjects = await ContentService.GetSubjectsAsync();
+        var subjects = await ContentService.GetActiveSubjectsAsync();
         subject = subjects.FirstOrDefault(s => s.Id == Id);
         if (subject != null)
         {

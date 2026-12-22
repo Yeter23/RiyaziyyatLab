@@ -189,4 +189,54 @@ public class ContentService
             .ToListAsync();
         return ids.ToHashSet();
     }
+    // Tələbə siyahısı üçün: yalnız aktiv fənlər, say bazadan hesablanır
+    public async Task<List<SubjectListItem>> GetActiveSubjectCardsAsync()
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync();
+        return await db.Subjects
+            .AsNoTracking()
+            .Where(s => s.IsActive)
+            .OrderBy(s => s.Name)
+            .Select(s => new SubjectListItem
+            {
+                Id = s.Id,
+                Name = s.Name,
+                Description = s.Description,
+                Icon = s.Icon,
+                Category = s.Category,
+                IsActive = s.IsActive,
+                LessonCount = db.Lessons.Count(l => l.SubjectId == s.Id),
+                MaterialCount = db.Materials.Count(m => m.SubjectId == s.Id)
+            })
+            .ToListAsync();
+    }
+
+    // Fənnə bağlı olmayan (köhnə) dərslər görünür, passiv fənnin dərsləri görünmür
+    public async Task<bool> IsLessonVisibleAsync(Lesson lesson)
+    {
+        if (lesson.SubjectId == null) return true;
+
+        await using var db = await _dbFactory.CreateDbContextAsync();
+        return await db.Subjects.AnyAsync(s => s.Id == lesson.SubjectId && s.IsActive);
+    }
+
+    public async Task<List<Lesson>> GetVisibleLessonsAsync()
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync();
+        return await db.Lessons
+            .AsNoTracking()
+            .Where(l => l.SubjectId == null || l.Subject!.IsActive)
+            .OrderBy(l => l.SortOrder)
+            .ToListAsync();
+    }
+
+    public async Task<List<Exercise>> GetExercisesByLessonAsync(string lessonId)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync();
+        return await db.Exercises
+            .AsNoTracking()
+            .Where(e => e.LessonId == lessonId)
+            .OrderBy(e => e.SortOrder)
+            .ToListAsync();
+    }
 }

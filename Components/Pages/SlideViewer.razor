@@ -77,6 +77,8 @@ else
         loaded = false;
         index = 0;
         lesson = await ContentService.GetLessonByIdAsync(LessonId);
+        if (lesson != null && !await ContentService.IsLessonVisibleAsync(lesson))
+            lesson = null;
         slides = lesson == null ? new() : await ContentService.GetSlidesByLessonAsync(LessonId);
         loaded = true;
     }

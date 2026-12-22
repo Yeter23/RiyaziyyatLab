@@ -58,7 +58,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        allLessons = await ContentService.GetLessonsAsync();
+        allLessons = await ContentService.GetVisibleLessonsAsync();
         categories = allLessons.Select(l => l.Category).Distinct().ToList();
         FilterLessons();
     }
