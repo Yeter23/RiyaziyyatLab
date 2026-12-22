@@ -12,3 +12,7 @@ obj/
 
 # Admin panelinden yuklenen fayllar
 Uploads/
+/Uploads/
+*.db
+*.db-shm
+*.db-wal

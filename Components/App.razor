@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["css/riyaziyyat.css"]" />
     <link rel="stylesheet" href="@Assets["RiyaziyyatLab.styles.css"]" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
     <ImportMap />
     <link rel="icon" type="image/png" href="favicon.png" />
     <HeadOutlet @rendermode="InteractiveServer" />
@@ -31,6 +32,9 @@
 <body>
     <Routes @rendermode="InteractiveServer" />
     <script src="js/theme.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+    <script src="js/math.js"></script>
     <script src="_framework/blazor.web.js"></script>
 </body>
 

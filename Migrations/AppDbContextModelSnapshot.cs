@@ -62,6 +62,45 @@ namespace RiyaziyyatLab.Migrations
                     b.ToTable("CompletedLessons");
                 });
 
+            modelBuilder.Entity("RiyaziyyatLab.Models.Exercise", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CorrectAnswer")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LessonId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Solution")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("SubjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LessonId");
+
+                    b.HasIndex("SubjectId");
+
+                    b.ToTable("Exercises");
+                });
+
             modelBuilder.Entity("RiyaziyyatLab.Models.Lesson", b =>
                 {
                     b.Property<string>("Id")
@@ -98,11 +137,20 @@ namespace RiyaziyyatLab.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("SubjectId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Topic")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("SubjectId");
 
                     b.ToTable("Lessons");
                 });
@@ -116,7 +164,13 @@ namespace RiyaziyyatLab.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("LessonId")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("SubjectId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Title")
@@ -132,6 +186,10 @@ namespace RiyaziyyatLab.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("LessonId");
+
+                    b.HasIndex("SubjectId");
 
                     b.ToTable("Materials");
                 });
@@ -204,11 +262,83 @@ namespace RiyaziyyatLab.Migrations
                     b.Property<int>("SortOrder")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("SubjectId")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("LessonId");
 
+                    b.HasIndex("SubjectId");
+
                     b.ToTable("QuizQuestions");
+                });
+
+            modelBuilder.Entity("RiyaziyyatLab.Models.Slide", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ImageUrl")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LessonId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LessonId");
+
+                    b.ToTable("Slides");
+                });
+
+            modelBuilder.Entity("RiyaziyyatLab.Models.Subject", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LessonCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MaterialCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Subjects");
                 });
 
             modelBuilder.Entity("RiyaziyyatLab.Models.TheoryGroup", b =>
@@ -217,11 +347,16 @@ namespace RiyaziyyatLab.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("SubjectId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SubjectId");
 
                     b.ToTable("TheoryGroups");
                 });
@@ -293,6 +428,51 @@ namespace RiyaziyyatLab.Migrations
                     b.Navigation("Question");
                 });
 
+            modelBuilder.Entity("RiyaziyyatLab.Models.Exercise", b =>
+                {
+                    b.HasOne("RiyaziyyatLab.Models.Lesson", "Lesson")
+                        .WithMany()
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RiyaziyyatLab.Models.Subject", "Subject")
+                        .WithMany("Exercises")
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Lesson");
+
+                    b.Navigation("Subject");
+                });
+
+            modelBuilder.Entity("RiyaziyyatLab.Models.Lesson", b =>
+                {
+                    b.HasOne("RiyaziyyatLab.Models.Subject", "Subject")
+                        .WithMany("Lessons")
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Subject");
+                });
+
+            modelBuilder.Entity("RiyaziyyatLab.Models.Material", b =>
+                {
+                    b.HasOne("RiyaziyyatLab.Models.Lesson", "Lesson")
+                        .WithMany()
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("RiyaziyyatLab.Models.Subject", "Subject")
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Lesson");
+
+                    b.Navigation("Subject");
+                });
+
             modelBuilder.Entity("RiyaziyyatLab.Models.Question", b =>
                 {
                     b.HasOne("RiyaziyyatLab.Models.Lesson", null)
@@ -309,6 +489,34 @@ namespace RiyaziyyatLab.Migrations
                         .HasForeignKey("LessonId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("RiyaziyyatLab.Models.Subject", "Subject")
+                        .WithMany("Quizzes")
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Subject");
+                });
+
+            modelBuilder.Entity("RiyaziyyatLab.Models.Slide", b =>
+                {
+                    b.HasOne("RiyaziyyatLab.Models.Lesson", "Lesson")
+                        .WithMany()
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Lesson");
+                });
+
+            modelBuilder.Entity("RiyaziyyatLab.Models.TheoryGroup", b =>
+                {
+                    b.HasOne("RiyaziyyatLab.Models.Subject", "Subject")
+                        .WithMany("TheoryGroups")
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Subject");
                 });
 
             modelBuilder.Entity("RiyaziyyatLab.Models.TheoryItem", b =>
@@ -322,6 +530,17 @@ namespace RiyaziyyatLab.Migrations
                     b.HasOne("RiyaziyyatLab.Models.TheoryGroup", null)
                         .WithMany("Items")
                         .HasForeignKey("TheoryGroupId");
+                });
+
+            modelBuilder.Entity("RiyaziyyatLab.Models.Subject", b =>
+                {
+                    b.Navigation("Exercises");
+
+                    b.Navigation("Lessons");
+
+                    b.Navigation("Quizzes");
+
+                    b.Navigation("TheoryGroups");
                 });
 
             modelBuilder.Entity("RiyaziyyatLab.Models.TheoryGroup", b =>

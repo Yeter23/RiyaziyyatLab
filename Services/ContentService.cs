@@ -103,4 +103,90 @@ public class ContentService
         using var db = await _dbFactory.CreateDbContextAsync();
         return await db.TheoryGroups.Include(t => t.Items).ToListAsync();
     }
+    public async Task<List<QuizQuestion>> GetQuizBySubjectAsync(int subjectId)
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        return await db.QuizQuestions
+            .Where(q => q.SubjectId == subjectId)
+            .OrderBy(q => q.SortOrder)
+            .ToListAsync();
+    }
+
+    public async Task<List<TheoryGroup>> GetTheoryGroupsBySubjectAsync(int subjectId)
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        return await db.TheoryGroups
+            .Where(t => t.SubjectId == subjectId)
+            .Include(t => t.Items)
+            .ToListAsync();
+    }
+
+    public async Task<List<Exercise>> GetExercisesBySubjectAsync(int subjectId)
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        return await db.Exercises
+            .AsNoTracking()
+            .Include(e => e.Lesson)
+            .Where(e => e.SubjectId == subjectId)
+            .OrderBy(e => e.Lesson != null ? e.Lesson.SortOrder : int.MaxValue)
+            .ThenBy(e => e.SortOrder)
+            .ToListAsync();
+    }
+    public async Task<List<Subject>> GetSubjectsAsync()
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync();
+        return await db.Subjects.OrderBy(s => s.Name).ToListAsync();
+    }
+    public async Task<List<Subject>> GetActiveSubjectsAsync()
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync();
+        return await db.Subjects
+            .AsNoTracking()
+            .Where(s => s.IsActive)
+            .OrderBy(s => s.Name)
+            .ToListAsync();
+    }
+    // Fənnə aid materialları gətirir
+
+    public async Task<List<Material>> GetMaterialsBySubjectAsync(int subjectId)
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        return await db.Materials
+            .AsNoTracking()
+            .Include(m => m.Lesson)
+            .Where(m => m.SubjectId == subjectId)
+            .OrderBy(m => m.SortOrder)
+            .ToListAsync();
+    }
+
+    // Dərsə aid materialları gətirir
+    public async Task<List<Material>> GetMaterialsByLessonAsync(string lessonId)
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        return await db.Materials
+            .Where(m => m.LessonId == lessonId)
+            .OrderBy(m => m.SortOrder)
+            .ToListAsync();
+    }
+    public async Task<List<Slide>> GetSlidesByLessonAsync(string lessonId)
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        return await db.Slides
+            .AsNoTracking()
+            .Where(s => s.LessonId == lessonId)
+            .OrderBy(s => s.SortOrder)
+            .ToListAsync();
+    }
+
+    // Fənnin hansı dərslərində slayd olduğunu qaytarır
+    public async Task<HashSet<string>> GetLessonIdsWithSlidesAsync(int subjectId)
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        var ids = await db.Slides
+            .Where(s => s.Lesson!.SubjectId == subjectId)
+            .Select(s => s.LessonId)
+            .Distinct()
+            .ToListAsync();
+        return ids.ToHashSet();
+    }
 }

@@ -8,18 +8,9 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 
-<h3 class="mb-4">Admin Panel</h3>
-
 @if (checking)
 {
     <p class="text-muted">Yoxlanılır...</p>
-}
-
-@if (isAuthorized)
-{
-    <button class="btn btn-sm btn-outline-secondary mb-3" @onclick="Logout">Çıxış</button>
-    <a class="btn btn-sm btn-outline-primary mb-3 ms-2" href="/admin/users">İstifadəçi yarat</a>
-    <a class="btn btn-sm btn-outline-primary mb-3 ms-2" href="/admin/materials">Materiallar</a>
 }
 
 <!-- Giriş Modalı -->
@@ -55,160 +46,339 @@
     </div>
 }
 
-<!-- Yalnız giriş edildikdən sonra bu hissə görünür -->
 @if (!checking && !showLoginModal && isAuthorized)
 {
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h3 class="mb-1">İdarəetmə paneli</h3>
+            <p class="text-muted mb-0">Riyaziyyat Lab idarəetmə sistemi</p>
+        </div>
+        <button class="btn btn-success" @onclick="Logout">Çıxış</button>
+    </div>
+
     @if (message != null)
     {
         <div class="alert @(isError ? "alert-danger" : "alert-success")">@message</div>
     }
 
-    <div class="row">
-        <div class="col-md-5">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0">Yeni Dərs Əlavə Et</h5>
-                </div>
+    <!-- Kartlar -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6 col-xl-3">
+            <div class="card shadow-sm h-100 @(section == "new" ? "border-primary" : "")">
                 <div class="card-body">
-                    <div class="mb-3">
+                    <div class="fs-3 mb-2">➕</div>
+                    <h5 class="card-title">Dərs, çalışma və slayd</h5>
+                    <p class="card-text text-muted small">Yeni dərs yarat, riyazi işarələrlə çalışma və slayd hazırla.</p>
+                    <a class="text-decoration-none d-block mb-1" href="/admin/ders-yarat">Dərs yarat →</a>
+                    <a class="text-decoration-none d-block mb-1" href="/admin/slaydlar">Slayd hazırla →</a>
+                    <button class="btn btn-link p-0 text-decoration-none" @onclick='() => Open("new")'>Sual / test əlavə et →</button>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="card shadow-sm h-100 @(section == "lessons" ? "border-primary" : "")">
+                <div class="card-body">
+                    <div class="fs-3 mb-2">📚</div>
+                    <h5 class="card-title">Mövcud dərslər</h5>
+                    <p class="card-text text-muted small">Dərslərə bax, redaktə et, fənnə bağla və sil.</p>
+                    <button class="btn btn-link p-0 text-decoration-none" @onclick='() => Open("lessons")'>Dərslərə keç →</button>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <div class="fs-3 mb-2">📄</div>
+                    <h5 class="card-title">Materiallar</h5>
+                    <p class="card-text text-muted small">PDF materiallarını idarə et.</p>
+                    <a class="text-decoration-none" href="/admin/materials">Materiallara keç →</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <div class="fs-3 mb-2">👤</div>
+                    <h5 class="card-title">İstifadəçilər</h5>
+                    <p class="card-text text-muted small">İstifadəçiləri yarat və idarə et.</p>
+                    <a class="text-decoration-none" href="/admin/users">İdarə et →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sual / test əlavə et bölməsi -->
+    @if (section == "new")
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Yeni Dərs Əlavə Et (sürətli forma)</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
                         <label class="form-label">ID (məsələn: b10)</label>
                         <input type="text" class="form-control" @bind="newLesson.Id" />
                     </div>
-                    <div class="mb-3">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Fənn</label>
+                        <select class="form-select" @bind="newLesson.SubjectId">
+                            <option value="">— Fənn seçin —</option>
+                            @foreach (var s in subjects)
+                            {
+                                <option value="@s.Id">@s.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3">
                         <label class="form-label">Kateqoriya</label>
                         <input type="text" class="form-control" @bind="newLesson.Category" />
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Başlıq</label>
-                        <input type="text" class="form-control" @bind="newLesson.Title" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Təsvir</label>
-                        <textarea class="form-control" rows="3" @bind="newLesson.Description"></textarea>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Düstur</label>
-                        <input type="text" class="form-control" @bind="newLesson.Formula" />
-                    </div>
-                    <button class="btn btn-success w-100" @onclick="AddLesson">Dərsi Əlavə Et</button>
                 </div>
+                <div class="mb-3">
+                    <label class="form-label">Başlıq</label>
+                    <input type="text" class="form-control" @bind="newLesson.Title" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Təsvir</label>
+                    <textarea class="form-control" rows="3" @bind="newLesson.Description"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Düstur</label>
+                    <input type="text" class="form-control" @bind="newLesson.Formula" />
+                </div>
+                <button class="btn btn-success w-100" @onclick="AddLesson">Dərsi Əlavə Et</button>
             </div>
         </div>
 
-        <div class="col-md-7">
-            <div class="card shadow-sm">
-                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">Mövcud Dərslər</h5>
-                    <button class="btn btn-sm btn-light" @onclick="LoadLessons">Yenilə</button>
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">Yeni Sual Əlavə Et</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">ID (məsələn: P-test2)</label>
+                        <input type="text" class="form-control" @bind="newQuestion.Id" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Dərs ID (məsələn: b1)</label>
+                        <input type="text" class="form-control" @bind="newQuestion.LessonId" />
+                    </div>
                 </div>
-                <div class="card-body" style="max-height: 500px; overflow-y: auto;">
-                    @if (lessons == null)
-                    {
-                        <p>Yüklənir...</p>
-                    }
-                    else
-                    {
-                        <div class="table-responsive">
-                            <table class="table table-hover">
-                                <thead>
-                                    <tr>
-                                        <th>ID</th>
-                                        <th>Başlıq</th>
-                                        <th>Kateqoriya</th>
-                                        <th>Əməliyyat</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var l in lessons)
+                <div class="mb-3">
+                    <label class="form-label">Sual</label>
+                    <input type="text" class="form-control" @bind="newQuestion.Prompt" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Cavab</label>
+                    <input type="text" class="form-control" @bind="newQuestion.Answer" />
+                </div>
+                <button class="btn btn-success w-100" @onclick="AddQuestion">Sualı Əlavə Et</button>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">Yeni Test Əlavə Et</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">ID (məsələn: Q-test2)</label>
+                        <input type="text" class="form-control" @bind="newQuiz.Id" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Dərs ID</label>
+                        <input type="text" class="form-control" @bind="newQuiz.LessonId" />
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Sual</label>
+                    <input type="text" class="form-control" @bind="newQuiz.Prompt" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Variantlar (vergüllə ayırın)</label>
+                    <input type="text" class="form-control" @bind="quizOptionsInput" placeholder="A, B, C" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Düzgün cavabın indeksi (0, 1, 2...)</label>
+                    <input type="number" class="form-control" @bind="newQuiz.Correct" />
+                </div>
+                <button class="btn btn-info w-100 text-white" @onclick="AddQuiz">Testi Əlavə Et</button>
+            </div>
+        </div>
+    }
+
+    <!-- Mövcud dərslər bölməsi -->
+    @if (section == "lessons")
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Mövcud Dərslər</h5>
+                <button class="btn btn-sm btn-light" @onclick="LoadLessons">Yenilə</button>
+            </div>
+            <div class="card-body" style="max-height: 500px; overflow-y: auto;">
+                @if (lessons == null)
+                {
+                    <p>Yüklənir...</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Başlıq</th>
+                                    <th>Kateqoriya</th>
+                                    <th style="min-width: 220px;">Fənn</th>
+                                    @if (isAdmin)
                                     {
-                                        <tr>
-                                            <td>@l.Id</td>
-                                            <td>@l.Title</td>
-                                            <td>@l.Category</td>
+                                        <th></th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var l in lessons)
+                                {
+                                    <tr>
+                                        <td>@l.Id</td>
+                                        <td>
+                                            @l.Title
+                                            <a class="small ms-2" href="/admin/ders-yarat/@l.Id">Redaktə et</a>
+                                            <a class="small ms-2" href="/admin/slaydlar/@l.Id">Slaydlar</a>
+                                        </td>
+                                        <td>@l.Category</td>
+                                        <td>
+                                            <select class="form-select form-select-sm"
+                                                    value="@(l.SubjectId?.ToString() ?? "")"
+                                                    @onchange="e => SetLessonSubject(l, e.Value?.ToString())">
+                                                <option value="">— Bağlı deyil —</option>
+                                                @foreach (var s in subjects)
+                                                {
+                                                    <option value="@s.Id">@s.Name</option>
+                                                }
+                                            </select>
+                                        </td>
+                                        @if (isAdmin)
+                                        {
                                             <td>
                                                 <button class="btn btn-sm btn-danger" @onclick="() => DeleteLesson(l.Id)">Sil</button>
                                             </td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-                    }
-                </div>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
             </div>
         </div>
-    </div>
+    }
 
-    <!-- Yeni Sual Əlavə Et -->
-    <div class="card shadow-sm mb-4 mt-4">
-        <div class="card-header bg-success text-white">
-            <h5 class="mb-0">Yeni Sual Əlavə Et</h5>
-        </div>
-        <div class="card-body">
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label class="form-label">ID (məsələn: P-test2)</label>
-                    <input type="text" class="form-control" @bind="newQuestion.Id" />
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label class="form-label">Dərs ID (məsələn: test1)</label>
-                    <input type="text" class="form-control" @bind="newQuestion.LessonId" />
-                </div>
-            </div>
-            <div class="mb-3">
-                <label class="form-label">Sual</label>
-                <input type="text" class="form-control" @bind="newQuestion.Prompt" />
-            </div>
-            <div class="mb-3">
-                <label class="form-label">Cavab</label>
-                <input type="text" class="form-control" @bind="newQuestion.Answer" />
-            </div>
-            <button class="btn btn-success w-100" @onclick="AddQuestion">Sualı Əlavə Et</button>
-        </div>
-    </div>
-
-    <!-- Yeni Test Əlavə Et -->
+    <!-- Fənlər və kateqoriyalar -->
     <div class="card shadow-sm mb-4">
-        <div class="card-header bg-info text-white">
-            <h5 class="mb-0">Yeni Test Əlavə Et</h5>
-        </div>
         <div class="card-body">
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label class="form-label">ID (məsələn: Q-test2)</label>
-                    <input type="text" class="form-control" @bind="newQuiz.Id" />
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">Fənlər və kateqoriyalar</h5>
+                <button class="btn btn-primary" @onclick="StartAddSubject">+ Yeni fənn əlavə et</button>
+            </div>
+
+            @if (showSubjectForm)
+            {
+                <div class="border rounded p-3 mb-3 bg-light">
+                    <h6 class="mb-3">@(editingSubjectId == null ? "Yeni fənn" : "Fənni redaktə et")</h6>
+                    <div class="row">
+                        <div class="col-md-5 mb-3">
+                            <label class="form-label">Fənnin adı</label>
+                            <input type="text" class="form-control" maxlength="150" @bind="subjectForm.Name" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Kateqoriya</label>
+                            <input type="text" class="form-control" maxlength="100" @bind="subjectForm.Category"
+                                   placeholder="Əsas fənn (Bakalavr)" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">İkon (emoji)</label>
+                            <input type="text" class="form-control" maxlength="16" @bind="subjectForm.Icon" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Təsvir (ixtiyari)</label>
+                        <input type="text" class="form-control" maxlength="1000" @bind="subjectForm.Description" />
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="subjActive" @bind="subjectForm.IsActive" />
+                        <label class="form-check-label" for="subjActive">Aktiv (tələbələr görür)</label>
+                    </div>
+                    <button class="btn btn-success me-2" @onclick="SaveSubject">Yadda saxla</button>
+                    <button class="btn btn-outline-secondary" @onclick="CancelSubjectForm">Ləğv et</button>
                 </div>
-                <div class="col-md-6 mb-3">
-                    <label class="form-label">Dərs ID</label>
-                    <input type="text" class="form-control" @bind="newQuiz.LessonId" />
+            }
+
+            @if (subjects.Count == 0)
+            {
+                <p class="text-muted mb-0">Hələ fənn yoxdur.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Fənnin adı</th>
+                                <th>Kateqoriya</th>
+                                <th>Dərslər</th>
+                                <th>Materiallar</th>
+                                <th>Status</th>
+                                <th>Əməliyyatlar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var s in subjects)
+                            {
+                                <tr>
+                                    <td>@s.Icon @s.Name</td>
+                                    <td><span class="badge bg-primary-subtle text-primary-emphasis">@s.Category</span></td>
+                                    <td>@s.LessonCount dərs</td>
+                                    <td>@s.MaterialCount material</td>
+                                    <td>
+                                        <button class="btn btn-sm @(s.IsActive ? "btn-success" : "btn-secondary")"
+                                                @onclick="() => ToggleActive(s)">
+                                            @(s.IsActive ? "Aktiv" : "Passiv")
+                                        </button>
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-link p-0 text-decoration-none" @onclick="() => StartEditSubject(s)">Redaktə et</button>
+                                        @if (isAdmin)
+                                        {
+                                            <span class="text-muted mx-1">·</span>
+                                            <button class="btn btn-link p-0 text-decoration-none text-danger" @onclick="() => DeleteSubject(s)">Sil</button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
                 </div>
-            </div>
-            <div class="mb-3">
-                <label class="form-label">Sual</label>
-                <input type="text" class="form-control" @bind="newQuiz.Prompt" />
-            </div>
-            <div class="mb-3">
-                <label class="form-label">Variantlar (vergüllə ayırın)</label>
-                <input type="text" class="form-control" @bind="quizOptionsInput" placeholder="A, B, C" />
-            </div>
-            <div class="mb-3">
-                <label class="form-label">Düzgün cavabın indeksi (0, 1, 2...)</label>
-                <input type="number" class="form-control" @bind="newQuiz.Correct" />
-            </div>
-            <button class="btn btn-info w-100 text-white" @onclick="AddQuiz">Testi Əlavə Et</button>
+            }
         </div>
     </div>
 }
 
 @code {
-    private bool checking = true;          // token yoxlanılır, pəncərə hələ göstərilmir
+    private bool checking = true;
     private bool isAuthorized = false;
+    private bool isAdmin = false;
     private bool showLoginModal = false;
     private string loginUsername = "";
     private string loginPassword = "";
     private string loginError = "";
 
+    private string section = "";
     private List<Lesson>? lessons;
+    private List<SubjectListItem> subjects = new();
     private Lesson newLesson = new();
     private Question newQuestion = new();
     private QuizQuestion newQuiz = new();
@@ -216,7 +386,10 @@
     private string? message;
     private bool isError = false;
 
-    // JS çağırışı yalnız səhifə brauzerə çatandan sonra mümkündür
+    private bool showSubjectForm;
+    private int? editingSubjectId;
+    private SubjectRequest subjectForm = new();
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
@@ -233,7 +406,32 @@
     {
         showLoginModal = true;
         isAuthorized = false;
+        isAdmin = false;
         loginError = error;
+    }
+
+    private void Open(string name)
+    {
+        section = section == name ? "" : name;
+        message = null;
+    }
+
+    private void Ok(string text)
+    {
+        message = text;
+        isError = false;
+    }
+
+    private void Fail(string text)
+    {
+        message = text;
+        isError = true;
+    }
+
+    private static async Task<string> ErrorText(HttpResponseMessage r, string fallback)
+    {
+        var t = await r.Content.ReadAsStringAsync();
+        return string.IsNullOrWhiteSpace(t) || t.TrimStart().StartsWith("{") ? fallback : t.Trim('"');
     }
 
     private async Task CheckAuth()
@@ -266,9 +464,10 @@
             }
 
             Http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            isAdmin = role == "Admin";
             isAuthorized = true;
             showLoginModal = false;
-            await LoadLessons();
+            await LoadAll();
         }
         catch
         {
@@ -281,7 +480,9 @@
         await JS.InvokeVoidAsync("sessionStorage.removeItem", "authToken");
         Http.DefaultRequestHeaders.Authorization = null;
         lessons = null;
+        subjects = new();
         message = null;
+        section = "";
         ShowLogin();
     }
 
@@ -317,7 +518,6 @@
             var jwt = new JwtSecurityTokenHandler().ReadJwtToken(result.Token);
             var role = GetRole(jwt);
 
-            // İcazəsi olmayan istifadəçinin tokenini yadda saxlamırıq
             if (role != "Admin" && role != "Teacher")
             {
                 loginError = "Sizin bu səhifəyə giriş icazəniz yoxdur.";
@@ -328,14 +528,21 @@
             Http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", result.Token);
 
             loginPassword = "";
+            isAdmin = role == "Admin";
             isAuthorized = true;
             showLoginModal = false;
-            await LoadLessons();
+            await LoadAll();
         }
         catch
         {
             loginError = "Serverə qoşulmaq mümkün olmadı.";
         }
+    }
+
+    private async Task LoadAll()
+    {
+        await LoadSubjects();
+        await LoadLessons();
     }
 
     private async Task LoadLessons()
@@ -347,62 +554,97 @@
         catch
         {
             lessons = new List<Lesson>();
-            message = "Dərslər yüklənmədi.";
-            isError = true;
+            Fail("Dərslər yüklənmədi.");
         }
     }
+
+    private async Task LoadSubjects()
+    {
+        try
+        {
+            subjects = await Http.GetFromJsonAsync<List<SubjectListItem>>("api/Admin/subjects") ?? new();
+        }
+        catch
+        {
+            subjects = new();
+            Fail("Fənlər yüklənmədi.");
+        }
+    }
+
+    // === Dərslər ===
 
     private async Task AddLesson()
     {
         var response = await Http.PostAsJsonAsync("api/Admin/lessons", newLesson);
         if (response.IsSuccessStatusCode)
         {
-            message = "Dərs uğurla əlavə edildi!";
-            isError = false;
+            Ok("Dərs uğurla əlavə edildi!");
             newLesson = new Lesson();
             await LoadLessons();
+            await LoadSubjects();
         }
         else
         {
-            message = "Xəta baş verdi. (Bəlkə bu ID artıq mövcuddur?)";
-            isError = true;
+            Fail(await ErrorText(response, "Xəta baş verdi. (Bəlkə bu ID artıq mövcuddur?)"));
+        }
+    }
+
+    private async Task SetLessonSubject(Lesson l, string? value)
+    {
+        int? newSubjectId = int.TryParse(value, out var v) ? v : null;
+
+        var response = await Http.PutAsJsonAsync(
+            $"api/Admin/lessons/{Uri.EscapeDataString(l.Id)}/subject",
+            new SetSubjectRequest { SubjectId = newSubjectId });
+
+        if (response.IsSuccessStatusCode)
+        {
+            l.SubjectId = newSubjectId;
+            Ok("Dərs fənnə bağlandı.");
+            await LoadSubjects();
+        }
+        else
+        {
+            Fail(await ErrorText(response, "Fənni dəyişmək mümkün olmadı."));
+            await LoadLessons();
         }
     }
 
     private async Task DeleteLesson(string id)
     {
-        var response = await Http.DeleteAsync($"api/Admin/lessons/{id}");
+        var sure = await JS.InvokeAsync<bool>("confirm", $"\"{id}\" dərsi silinsin?");
+        if (!sure) return;
+
+        var response = await Http.DeleteAsync($"api/Admin/lessons/{Uri.EscapeDataString(id)}");
         if (response.IsSuccessStatusCode)
         {
-            message = "Dərs silindi.";
-            isError = false;
+            Ok("Dərs silindi.");
             await LoadLessons();
+            await LoadSubjects();
         }
         else if (response.StatusCode == System.Net.HttpStatusCode.Forbidden)
         {
-            message = "Silmək üçün Admin icazəsi lazımdır.";
-            isError = true;
+            Fail("Silmək üçün Admin icazəsi lazımdır.");
         }
         else
         {
-            message = "Silmə zamanı xəta baş verdi.";
-            isError = true;
+            Fail("Silmə zamanı xəta baş verdi.");
         }
     }
+
+    // === Suallar və testlər ===
 
     private async Task AddQuestion()
     {
         var response = await Http.PostAsJsonAsync("api/Admin/questions", newQuestion);
         if (response.IsSuccessStatusCode)
         {
-            message = "Sual uğurla əlavə edildi!";
-            isError = false;
+            Ok("Sual uğurla əlavə edildi!");
             newQuestion = new Question();
         }
         else
         {
-            message = "Xəta: LessonId mövcud deyil və ya ID təkrarı var.";
-            isError = true;
+            Fail("Xəta: LessonId mövcud deyil və ya ID təkrarı var.");
         }
     }
 
@@ -412,15 +654,112 @@
         var response = await Http.PostAsJsonAsync("api/Admin/quizzes", newQuiz);
         if (response.IsSuccessStatusCode)
         {
-            message = "Test uğurla əlavə edildi!";
-            isError = false;
+            Ok("Test uğurla əlavə edildi!");
             newQuiz = new QuizQuestion();
             quizOptionsInput = "";
         }
         else
         {
-            message = "Xəta baş verdi. (LessonId-ni yoxlayın)";
-            isError = true;
+            Fail("Xəta baş verdi. (LessonId-ni yoxlayın)");
+        }
+    }
+
+    // === Fənlər ===
+
+    private void StartAddSubject()
+    {
+        editingSubjectId = null;
+        subjectForm = new SubjectRequest();
+        showSubjectForm = true;
+        message = null;
+    }
+
+    private void StartEditSubject(SubjectListItem s)
+    {
+        editingSubjectId = s.Id;
+        subjectForm = new SubjectRequest
+        {
+            IsActive = s.IsActive,
+            Name = s.Name,
+            Category = s.Category,
+            Icon = s.Icon,
+            Description = s.Description
+        };
+        showSubjectForm = true;
+        message = null;
+    }
+
+    private void CancelSubjectForm()
+    {
+        showSubjectForm = false;
+        editingSubjectId = null;
+    }
+
+    private async Task SaveSubject()
+    {
+        if (string.IsNullOrWhiteSpace(subjectForm.Name))
+        {
+            Fail("Fənnin adını yazın.");
+            return;
+        }
+
+        var response = editingSubjectId == null
+            ? await Http.PostAsJsonAsync("api/Admin/subjects", subjectForm)
+            : await Http.PutAsJsonAsync($"api/Admin/subjects/{editingSubjectId}", subjectForm);
+
+        if (response.IsSuccessStatusCode)
+        {
+            Ok(editingSubjectId == null ? "Fənn əlavə edildi." : "Fənn yeniləndi.");
+            showSubjectForm = false;
+            editingSubjectId = null;
+            await LoadSubjects();
+        }
+        else
+        {
+            Fail(await ErrorText(response, "Fənni yadda saxlamaq mümkün olmadı."));
+        }
+    }
+    private async Task ToggleActive(SubjectListItem s)
+    {
+        var req = new SubjectRequest
+        {
+            Name = s.Name,
+            Category = s.Category,
+            Icon = s.Icon,
+            Description = s.Description,
+            IsActive = !s.IsActive
+        };
+
+        var response = await Http.PutAsJsonAsync($"api/Admin/subjects/{s.Id}", req);
+        if (response.IsSuccessStatusCode)
+        {
+            Ok(req.IsActive ? "Fənn aktiv edildi." : "Fənn passiv edildi.");
+            await LoadSubjects();
+        }
+        else
+        {
+            Fail(await ErrorText(response, "Statusu dəyişmək mümkün olmadı."));
+        }
+    }
+
+    private async Task DeleteSubject(SubjectListItem s)
+    {
+        var sure = await JS.InvokeAsync<bool>("confirm", $"\"{s.Name}\" fənni silinsin?");
+        if (!sure) return;
+
+        var response = await Http.DeleteAsync($"api/Admin/subjects/{s.Id}");
+        if (response.IsSuccessStatusCode)
+        {
+            Ok("Fənn silindi.");
+            await LoadSubjects();
+        }
+        else if (response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+        {
+            Fail("Silmək üçün Admin icazəsi lazımdır.");
+        }
+        else
+        {
+            Fail(await ErrorText(response, "Silmə zamanı xəta baş verdi."));
         }
     }
 

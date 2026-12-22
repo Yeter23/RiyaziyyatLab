@@ -19,6 +19,9 @@ public class AppDbContext : DbContext
     public DbSet<CompletedLesson> CompletedLessons => Set<CompletedLesson>();
     public DbSet<Attempt> Attempts => Set<Attempt>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<Subject> Subjects => Set<Subject>();
+    public DbSet<Exercise> Exercises => Set<Exercise>();
+    public DbSet<Slide> Slides => Set<Slide>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -47,8 +50,54 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<User>()
     .HasIndex(u => u.Username)
     .IsUnique();
+        modelBuilder.Entity<Lesson>()
+    .HasOne(l => l.Subject)
+    .WithMany(s => s.Lessons)
+    .HasForeignKey(l => l.SubjectId)
+    .OnDelete(DeleteBehavior.SetNull);
 
+        modelBuilder.Entity<Exercise>()
+            .HasOne(e => e.Subject)
+            .WithMany(s => s.Exercises)
+            .HasForeignKey(e => e.SubjectId)
+            .OnDelete(DeleteBehavior.SetNull);
 
+        modelBuilder.Entity<QuizQuestion>()
+            .HasOne(q => q.Subject)
+            .WithMany(s => s.Quizzes)
+            .HasForeignKey(q => q.SubjectId)
+            .OnDelete(DeleteBehavior.SetNull);
 
+        modelBuilder.Entity<TheoryGroup>()
+            .HasOne(t => t.Subject)
+            .WithMany(s => s.TheoryGroups)
+            .HasForeignKey(t => t.SubjectId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<Material>()
+     .HasOne(m => m.Subject)
+     .WithMany()
+     .HasForeignKey(m => m.SubjectId)
+     .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<Material>()
+            .HasOne(m => m.Lesson)
+            .WithMany()
+            .HasForeignKey(m => m.LessonId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // Çalışma dərsə aiddir, dərs silinəndə çalışmaları da silinir
+        modelBuilder.Entity<Exercise>()
+            .HasOne(e => e.Lesson)
+            .WithMany()
+            .HasForeignKey(e => e.LessonId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Dərs silinəndə slaydları da silinir
+        modelBuilder.Entity<Slide>()
+            .HasOne(s => s.Lesson)
+            .WithMany()
+            .HasForeignKey(s => s.LessonId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

@@ -1,0 +1,27 @@
+﻿@using Microsoft.JSInterop
+@inject IJSRuntime JS
+
+<div @ref="el" class="@Class" style="white-space: pre-wrap;"></div>
+
+@code {
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private ElementReference el;
+    private string? lastRendered;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender || Text != lastRendered)
+        {
+            lastRendered = Text;
+            try
+            {
+                await JS.InvokeVoidAsync("mathRender", el, Text ?? "");
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
+}

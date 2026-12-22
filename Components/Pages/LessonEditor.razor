@@ -1,0 +1,313 @@
+﻿@page "/admin/ders-yarat"
+@page "/admin/ders-yarat/{LessonId}"
+@using System.Net.Http.Headers
+@using System.Net.Http.Json
+@using System.IdentityModel.Tokens.Jwt
+@using System.Security.Claims
+@using RiyaziyyatLab.Models
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+@if (!ready)
+{
+    <p>Yoxlanılır...</p>
+}
+else if (!canUse)
+{
+    <div class="alert alert-danger">
+        Bu səhifə yalnız Admin və Müəllim üçündür. Əvvəl <a href="/admin">Admin panelə</a> daxil olun,
+        sonra <b>eyni tabda</b> bu səhifəyə qayıdın.
+    </div>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h3 class="mb-1">Dərs: @form.Title</h3>
+            <a href="/admin">← Admin panelə qayıt</a>
+        </div>
+        <button class="btn btn-success" @onclick="Save" disabled="@(saving || loading)">
+            @(saving ? "Saxlanılır..." : "Yadda saxla")
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert @(isError ? "alert-danger" : "alert-success")">@message</div>
+    }
+
+    @if (loading)
+    {
+        <p>Yüklənir...</p>
+    }
+    else
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Dərs məlumatları</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Fənnin adı</label>
+                    <select class="form-select" @bind="form.SubjectId">
+                        <option value="0">Fənni seçin (məsələn: Diferensial tənliklər)</option>
+                        @foreach (var s in subjects)
+                        {
+                            <option value="@s.Id">@s.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Dərsin adı</label>
+                    <input type="text" class="form-control" maxlength="200" @bind="form.Title"
+                           placeholder="Məsələn: Kvadrat tənliklər" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Mövzu</label>
+                    <input type="text" class="form-control" maxlength="200" @bind="form.Topic"
+                           placeholder="Məsələn: Birinci tərtib tənliklər" />
+                </div>
+                <MathEditor Label="Təsvir (ixtiyari)" Rows="3" @bind-Value="form.Description" />
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Çalışmalar (@form.Exercises.Count)</h5>
+            <button class="btn btn-success" @onclick="AddExercise">+ Çalışma əlavə et</button>
+        </div>
+
+        @if (form.Exercises.Count == 0)
+        {
+            <div class="alert alert-info">Hələ çalışma əlavə edilməyib.</div>
+        }
+
+        @for (var i = 0; i < form.Exercises.Count; i++)
+        {
+            var index = i;
+            var ex = form.Exercises[index];
+
+            <div class="card shadow-sm mb-3" @key="ex">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <strong>Çalışma @(index + 1)</strong>
+                    <div>
+                        <button class="btn btn-sm btn-outline-secondary" disabled="@(index == 0)"
+                                @onclick="() => Move(index, -1)">
+                            ↑
+                        </button>
+                        <button class="btn btn-sm btn-outline-secondary" disabled="@(index == form.Exercises.Count - 1)"
+                                @onclick="() => Move(index, 1)">
+                            ↓
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => RemoveExercise(index)">Sil</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Başlıq (ixtiyari)</label>
+                        <input type="text" class="form-control" maxlength="200" @bind="ex.Title" />
+                    </div>
+                    <MathEditor Label="Çalışmanın mətni" Rows="4" @bind-Value="ex.Content" />
+                    <MathEditor Label="Cavab (ixtiyari)" Rows="2" @bind-Value="ex.CorrectAnswer" />
+                    <MathEditor Label="Həll (ixtiyari)" Rows="4" @bind-Value="ex.Solution" />
+                </div>
+            </div>
+        }
+
+        @if (form.Exercises.Count > 0)
+        {
+            <button class="btn btn-success w-100 mb-4" @onclick="Save" disabled="@saving">
+                @(saving ? "Saxlanılır..." : "Yadda saxla")
+            </button>
+        }
+    }
+}
+
+@code {
+    [Parameter] public string? LessonId { get; set; }
+
+    private bool ready;
+    private bool canUse;
+    private bool loading;
+    private bool saving;
+    private string? token;
+    private string? currentId;
+
+    private LessonEditorData form = new();
+    private List<SubjectListItem> subjects = new();
+    private string message = "";
+    private bool isError;
+
+    private class SaveResult
+    {
+        public string Id { get; set; } = "";
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        token = await JS.InvokeAsync<string?>("sessionStorage.getItem", "authToken");
+        var role = GetRole(token);
+        canUse = role == "Admin" || role == "Teacher";
+        ready = true;
+
+        if (canUse)
+        {
+            await LoadSubjects();
+
+            if (!string.IsNullOrEmpty(LessonId))
+            {
+                loading = true;
+                StateHasChanged();
+                await LoadLesson(LessonId);
+                loading = false;
+            }
+        }
+
+        StateHasChanged();
+    }
+
+    private static string? GetRole(string? t)
+    {
+        if (string.IsNullOrEmpty(t)) return null;
+
+        try
+        {
+            var jwt = new JwtSecurityTokenHandler().ReadJwtToken(t);
+            if (jwt.ValidTo < DateTime.UtcNow) return null;
+
+            return jwt.Claims.FirstOrDefault(c => c.Type == "role" || c.Type == ClaimTypes.Role)?.Value;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private HttpRequestMessage Authed(HttpMethod method, string url)
+    {
+        var request = new HttpRequestMessage(method, url);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return request;
+    }
+
+    private async Task LoadSubjects()
+    {
+        try
+        {
+            using var request = Authed(HttpMethod.Get, "api/Admin/subjects");
+            var response = await Http.SendAsync(request);
+            subjects = response.IsSuccessStatusCode
+                ? await response.Content.ReadFromJsonAsync<List<SubjectListItem>>() ?? new()
+                : new();
+
+            if (!response.IsSuccessStatusCode) Fail("Fənlər yüklənmədi.");
+        }
+        catch
+        {
+            Fail("Serverə qoşulmaq mümkün olmadı.");
+        }
+    }
+
+    private async Task LoadLesson(string id)
+    {
+        try
+        {
+            using var request = Authed(HttpMethod.Get, $"api/Admin/lesson-editor/{Uri.EscapeDataString(id)}");
+            var response = await Http.SendAsync(request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                form = await response.Content.ReadFromJsonAsync<LessonEditorData>() ?? new();
+                currentId = form.Id;
+            }
+            else
+            {
+                Fail("Dərs tapılmadı.");
+            }
+        }
+        catch
+        {
+            Fail("Serverə qoşulmaq mümkün olmadı.");
+        }
+    }
+
+    private void AddExercise() => form.Exercises.Add(new ExerciseInput());
+
+    private void RemoveExercise(int index) => form.Exercises.RemoveAt(index);
+
+    private void Move(int index, int delta)
+    {
+        var target = index + delta;
+        if (target < 0 || target >= form.Exercises.Count) return;
+        (form.Exercises[index], form.Exercises[target]) = (form.Exercises[target], form.Exercises[index]);
+    }
+
+    private async Task Save()
+    {
+        message = "";
+
+        if (form.SubjectId == 0) { Fail("Fənni seçin."); return; }
+        if (string.IsNullOrWhiteSpace(form.Title)) { Fail("Dərsin adını yazın."); return; }
+        if (string.IsNullOrWhiteSpace(form.Topic)) { Fail("Mövzunun adını yazın."); return; }
+
+        for (var i = 0; i < form.Exercises.Count; i++)
+        {
+            if (string.IsNullOrWhiteSpace(form.Exercises[i].Content))
+            {
+                Fail($"{i + 1}-ci çalışmanın mətni boşdur.");
+                return;
+            }
+        }
+
+        saving = true;
+
+        try
+        {
+            var isNew = currentId == null;
+            using var request = Authed(
+                isNew ? HttpMethod.Post : HttpMethod.Put,
+                isNew ? "api/Admin/lesson-editor" : $"api/Admin/lesson-editor/{Uri.EscapeDataString(currentId!)}");
+            request.Content = JsonContent.Create(form);
+
+            var response = await Http.SendAsync(request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadFromJsonAsync<SaveResult>();
+                if (!string.IsNullOrEmpty(result?.Id))
+                {
+                    // Yenidən yükləyirik ki, yeni çalışmaların ID-ləri gəlsin
+                    await LoadLesson(result.Id);
+                }
+                message = "Dərs yadda saxlanıldı.";
+                isError = false;
+            }
+            else if (response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+            {
+                Fail("İcazə yoxdur və ya sessiyanın vaxtı bitib. Yenidən daxil olun.");
+            }
+            else
+            {
+                var text = await response.Content.ReadAsStringAsync();
+                Fail(string.IsNullOrWhiteSpace(text) || text.TrimStart().StartsWith("{")
+                    ? "Yadda saxlamaq mümkün olmadı."
+                    : text.Trim('"'));
+            }
+        }
+        catch
+        {
+            Fail("Yadda saxlamaq mümkün olmadı.");
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private void Fail(string text)
+    {
+        message = text;
+        isError = true;
+    }
+}

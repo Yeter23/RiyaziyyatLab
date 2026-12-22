@@ -1,0 +1,53 @@
+﻿@page "/fenler/{Id:int}/nezariyye"
+@using RiyaziyyatLab.Models
+@using RiyaziyyatLab.Services
+@inject ContentService ContentService
+
+<h4>@subject?.Name — Kollokvium sualları</h4>
+
+@if (theoryGroups == null)
+{
+    <p><em>Yüklənir...</em></p>
+}
+else if (!theoryGroups.Any())
+{
+    <p>Bu fənnə aid kollokvium sualı tapılmadı.</p>
+}
+else
+{
+    @foreach (var group in theoryGroups)
+    {
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">@group.Title</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    @for (int i = 0; i < group.Items.Count; i++)
+                    {
+                        <li class="list-group-item">
+                            <span class="badge bg-primary me-2">@(i + 1)</span>
+                            @group.Items[i].Title
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private Subject? subject;
+    private List<TheoryGroup>? theoryGroups;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var subjects = await ContentService.GetSubjectsAsync();
+        subject = subjects.FirstOrDefault(s => s.Id == Id);
+        if (subject != null)
+        {
+            theoryGroups = await ContentService.GetTheoryGroupsBySubjectAsync(Id);
+        }
+    }
+}

@@ -1,0 +1,97 @@
+﻿@page "/fenler/{Id:int}/dersler"
+@using RiyaziyyatLab.Models
+@using RiyaziyyatLab.Services
+@inject ContentService ContentService
+
+<h4>@subject?.Name — Dərs materialları</h4>
+
+@if (materials == null || lessons == null)
+{
+    <p><em>Yüklənir...</em></p>
+}
+else
+{
+    <h5 class="mt-4">PDF materiallar</h5>
+
+    @if (!materials.Any())
+    {
+        <p class="text-muted">Bu fənnə aid PDF material tapılmadı.</p>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var l in lessons)
+            {
+                <div class="col-md-6 mb-3">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+                            <a href="/ders/@l.Id" class="text-decoration-none">
+                                <h5 class="card-title">@l.Title</h5>
+                            </a>
+                            @if (!string.IsNullOrWhiteSpace(l.Topic))
+                            {
+                                <span class="badge bg-secondary mb-2">@l.Topic</span>
+                            }
+                            <MathText Class="card-text text-muted small" Text="@l.Description" />
+                            @if (slideLessonIds.Contains(l.Id))
+                            {
+                                <a href="/slaydlar/@l.Id" class="btn btn-sm btn-outline-primary mt-2">📊 Slaydlara bax</a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <h5 class="mt-4">Dərslər</h5>
+
+    @if (!lessons.Any())
+    {
+        <p class="text-muted">Bu fənnə aid dərs tapılmadı.</p>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var l in lessons)
+            {
+                <div class="col-md-6 mb-3">
+                    <a href="/ders/@l.Id" class="text-decoration-none">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body">
+                                <h5 class="card-title">@l.Title</h5>
+                                <p class="card-text text-muted small">@l.Description</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private Subject? subject;
+    private List<Lesson>? lessons;
+    private List<Material>? materials;
+    private HashSet<string> slideLessonIds = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var subjects = await ContentService.GetSubjectsAsync();
+        subject = subjects.FirstOrDefault(s => s.Id == Id);
+        if (subject != null)
+        {
+            var allLessons = await ContentService.GetLessonsAsync();
+            lessons = allLessons.Where(l => l.SubjectId == Id).ToList();
+            materials = await ContentService.GetMaterialsBySubjectAsync(Id);
+            slideLessonIds = await ContentService.GetLessonIdsWithSlidesAsync(Id);
+        }
+        else
+        {
+            lessons = new();
+            materials = new();
+        }
+    }
+}

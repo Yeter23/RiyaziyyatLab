@@ -1,0 +1,100 @@
+﻿@using Microsoft.JSInterop
+@inject IJSRuntime JS
+
+<div class="mb-3">
+    @if (!string.IsNullOrEmpty(Label))
+    {
+        <label class="form-label">@Label</label>
+    }
+
+    <div class="border rounded-top bg-light p-2">
+        @foreach (var group in Groups)
+        {
+            <div class="d-flex flex-wrap gap-1 mb-1 align-items-center">
+                <span class="small text-muted me-1" style="min-width: 72px;">@group.Name</span>
+                @foreach (var (label, latex) in group.Items)
+                {
+                    <button type="button" class="btn btn-sm btn-outline-secondary px-2 py-0"
+                            title="@latex" @onclick="() => Insert(latex)">
+                        @label
+                    </button>
+                }
+            </div>
+        }
+    </div>
+
+    <textarea @ref="area" class="form-control rounded-0 rounded-bottom" rows="@Rows"
+              placeholder="@Placeholder" value="@Value" @oninput="OnInput"></textarea>
+
+    <div class="small text-muted mt-1">
+        Riyazi ifadəni $ işarələri arasında yazın: $x^2 + 1$. Ayrı sətirdə göstərmək üçün $$...$$ işlədin.
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Value))
+    {
+        <div class="border rounded p-2 mt-2 bg-white">
+            <div class="small text-muted mb-1">Önizləmə</div>
+            <MathText Text="@Value" />
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public int Rows { get; set; } = 4;
+
+    private ElementReference area;
+
+    private record ToolGroup(string Name, (string Label, string Latex)[] Items);
+
+    private static readonly ToolGroup[] Groups =
+    {
+        new("Əsas", new[]
+        {
+            ("x²", @"$x^{2}$"), ("xₙ", @"$x_{n}$"), ("a/b", @"$\frac{a}{b}$"),
+            ("√", @"$\sqrt{x}$"), ("ⁿ√", @"$\sqrt[n]{x}$"), ("|x|", @"$\left|x\right|$"),
+            ("(  )", @"$\left( x \right)$")
+        }),
+        new("Operatorlar", new[]
+        {
+            ("±", @"$\pm$"), ("×", @"$\times$"), ("÷", @"$\div$"), ("·", @"$\cdot$"),
+            ("≠", @"$\neq$"), ("≤", @"$\leq$"), ("≥", @"$\geq$"), ("≈", @"$\approx$"), ("∞", @"$\infty$")
+        }),
+        new("Analiz", new[]
+        {
+            ("∫", @"$\int_{a}^{b} f(x)\,dx$"), ("∑", @"$\sum_{k=1}^{n} a_k$"),
+            ("lim", @"$\lim_{x \to 0} f(x)$"), ("dy/dx", @"$\frac{dy}{dx}$"),
+            ("∂", @"$\frac{\partial f}{\partial x}$"), ("y′", @"$y'$"), ("y″", @"$y''$")
+        }),
+        new("Yunan", new[]
+        {
+            ("α", @"$\alpha$"), ("β", @"$\beta$"), ("γ", @"$\gamma$"), ("δ", @"$\delta$"),
+            ("ε", @"$\varepsilon$"), ("θ", @"$\theta$"), ("λ", @"$\lambda$"), ("μ", @"$\mu$"),
+            ("π", @"$\pi$"), ("σ", @"$\sigma$"), ("φ", @"$\varphi$"), ("ω", @"$\omega$"),
+            ("Δ", @"$\Delta$"), ("Σ", @"$\Sigma$"), ("Ω", @"$\Omega$")
+        }),
+        new("Çoxluq", new[]
+        {
+            ("∈", @"$\in$"), ("∉", @"$\notin$"), ("⊂", @"$\subset$"), ("∪", @"$\cup$"),
+            ("∩", @"$\cap$"), ("∅", @"$\emptyset$"), ("ℝ", @"$\mathbb{R}$"), ("ℕ", @"$\mathbb{N}$"),
+            ("ℤ", @"$\mathbb{Z}$"), ("→", @"$\to$"), ("⇒", @"$\Rightarrow$"), ("⇔", @"$\Leftrightarrow$"),
+            ("∀", @"$\forall$"), ("∃", @"$\exists$")
+        })
+    };
+
+    private async Task OnInput(ChangeEventArgs e)
+    {
+        Value = e.Value?.ToString() ?? "";
+        await ValueChanged.InvokeAsync(Value);
+    }
+
+    private async Task Insert(string latex)
+    {
+        var newValue = await JS.InvokeAsync<string>("mathInsert", area, latex);
+        Value = newValue;
+        await ValueChanged.InvokeAsync(newValue);
+    }
+}

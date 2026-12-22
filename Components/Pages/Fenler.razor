@@ -1,0 +1,50 @@
+﻿@page "/fenler"
+@using RiyaziyyatLab.Models
+@using RiyaziyyatLab.Services
+@inject ContentService ContentService
+
+<h3 class="mb-4">Fənlər</h3>
+<p class="text-muted mb-4">Universitetdə tədris olunan riyaziyyat fənləri</p>
+
+@if (subjects == null)
+{
+    <p><em>Yüklənir...</em></p>
+}
+else if (!subjects.Any())
+{
+    <p>Heç bir fənn tapılmadı.</p>
+}
+else
+{
+    <div class="row">
+        @foreach (var s in subjects)
+        {
+            <div class="col-md-4 mb-4">
+                <a href="/fenler/@s.Id" class="text-decoration-none">
+                    <div class="card h-100 shadow-sm border-0">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <span class="fs-4 fw-bold text-primary">@s.Icon</span>
+                                <span class="badge @(s.Category == "Bakalavr" ? "bg-primary" : s.Category == "Əsas fənn" ? "bg-success" : "bg-info")">@s.Category</span>
+                            </div>
+                            <h5 class="card-title">@s.Name</h5>
+                            <p class="card-text text-muted small">@s.Description</p>
+                        </div>
+                        <div class="card-footer bg-transparent border-0 text-muted small">
+                            @s.LessonCount dərs · @s.MaterialCount material
+                        </div>
+                    </div>
+                </a>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Subject>? subjects;
+
+    protected override async Task OnInitializedAsync()
+    {
+        subjects = await ContentService.GetSubjectsAsync();
+    }
+}

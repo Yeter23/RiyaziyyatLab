@@ -12,4 +12,7 @@ public class Lesson
     public List<string> Example { get; set; } = new();
     public string Source { get; set; } = "";
     public List<string> Refs { get; set; } = new();
+    public string Topic { get; set; } = "";   // Mövzunun adı
+    public int? SubjectId { get; set; }
+    public Subject? Subject { get; set; }
 }

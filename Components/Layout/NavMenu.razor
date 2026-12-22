@@ -20,6 +20,11 @@
             </NavLink>
         </div>
         <div class="nav-item px-3">
+            <NavLink class="nav-link" href="fenler">
+                <span class="bi bi-journal-bookmark" aria-hidden="true"></span> Fənlər
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
             <NavLink class="nav-link" href="dersler">
                 <span class="bi bi-book" aria-hidden="true"></span> Dərslər
             </NavLink>
@@ -32,11 +37,6 @@
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="testler">
                 <span class="bi bi-check-circle" aria-hidden="true"></span> Testlər
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="yoxla">
-                <span class="bi bi-shield-check" aria-hidden="true"></span> Bilik Yoxlaması
             </NavLink>
         </div>
         <div class="nav-item px-3">
@@ -55,67 +55,21 @@
             </NavLink>
         </div>
 
-        <!-- Yalnız daxil olmayanlar üçün (Login/Register) -->
-        @if (!IsLoggedIn)
-        {
-            <div class="nav-item px-3 mt-3">
-                <NavLink class="nav-link" href="login">
-                    <span class="bi bi-box-arrow-in-right" aria-hidden="true"></span> Daxil Ol
-                </NavLink>
-            </div>
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="register">
-                    <span class="bi bi-person-plus" aria-hidden="true"></span> Qeydiyyat
-                </NavLink>
-            </div>
-        }
-
-        <!-- Yalnız Admin və Müəllim üçün -->
-        @if (IsAdminOrTeacher)
-        {
-            <div class="nav-item px-3 mt-3">
-                <NavLink class="nav-link text-warning" href="admin">
-                    <span class="bi bi-gear" aria-hidden="true"></span> Admin Panel
-                </NavLink>
-            </div>
-        }
+        <!-- Admin Panel (HƏMİŞƏ GÖRÜNÜR) -->
+        <div class="nav-item px-3 mt-3">
+            <NavLink class="nav-link text-warning" href="admin">
+                <span class="bi bi-gear" aria-hidden="true"></span> Admin Panel
+            </NavLink>
+        </div>
     </nav>
 </div>
 
 @code {
     private bool collapseNavMenu = true;
-    private bool IsLoggedIn = false;
-    private bool IsAdminOrTeacher = false;
-
     private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
 
     private void ToggleNavMenu()
     {
         collapseNavMenu = !collapseNavMenu;
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            var token = await JS.InvokeAsync<string>("localStorage.getItem", "authToken");
-            IsLoggedIn = !string.IsNullOrEmpty(token);
-
-            if (IsLoggedIn)
-            {
-                try
-                {
-                    var handler = new JwtSecurityTokenHandler();
-                    var jwtToken = handler.ReadJwtToken(token);
-                    var role = jwtToken.Claims.FirstOrDefault(c => c.Type == "role" || c.Type == ClaimTypes.Role)?.Value;
-                    IsAdminOrTeacher = role == "Admin" || role == "Teacher";
-                }
-                catch
-                {
-                    IsLoggedIn = false;
-                }
-            }
-            StateHasChanged();
-        }
     }
 }

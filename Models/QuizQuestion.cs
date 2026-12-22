@@ -14,4 +14,7 @@ public class QuizQuestion
     public List<string> Options { get; set; } = new();
     public int Correct { get; set; }
     public string Explanation { get; set; } = "";
+    public int? SubjectId { get; set; }
+    public Subject? Subject { get; set; }
+   
 }

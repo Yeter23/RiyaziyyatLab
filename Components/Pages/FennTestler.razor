@@ -1,0 +1,52 @@
+﻿@page "/fenler/{Id:int}/testler"
+@using RiyaziyyatLab.Models
+@using RiyaziyyatLab.Services
+@inject ContentService ContentService
+
+<h4>@subject?.Name — Testlər</h4>
+
+@if (quizzes == null)
+{
+    <p><em>Yüklənir...</em></p>
+}
+else if (!quizzes.Any())
+{
+    <p>Bu fənnə aid test tapılmadı.</p>
+}
+else
+{
+    <div class="row">
+        @foreach (var q in quizzes)
+        {
+            <div class="col-md-6 mb-3">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title">@q.Prompt</h5>
+                        <div class="list-group list-group-flush mt-3">
+                            @for (int i = 0; i < q.Options.Count; i++)
+                            {
+                                <div class="list-group-item">@q.Options[i]</div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private Subject? subject;
+    private List<QuizQuestion>? quizzes;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var subjects = await ContentService.GetSubjectsAsync();
+        subject = subjects.FirstOrDefault(s => s.Id == Id);
+        if (subject != null)
+        {
+            quizzes = await ContentService.GetQuizBySubjectAsync(Id);
+        }
+    }
+}

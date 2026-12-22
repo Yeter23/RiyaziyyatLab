@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RiyaziyyatLab.Data;
 using RiyaziyyatLab.Models;
+using System.Text.RegularExpressions;
 
 namespace RiyaziyyatLab.Controllers;
 
@@ -26,8 +27,285 @@ public class AdminController : ControllerBase
     private static async Task<bool> IdTakenAsync(AppDbContext db, string id) =>
         await db.Questions.AnyAsync(q => q.Id == id) ||
         await db.QuizQuestions.AnyAsync(q => q.Id == id);
+    // === DƏRS + ÇALIŞMA REDAKTORU ===
+
+    [HttpGet("lesson-editor/{id}")]
+    public async Task<IActionResult> GetLessonEditor(string id)
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        var lesson = await db.Lessons.AsNoTracking().FirstOrDefaultAsync(l => l.Id == id);
+        if (lesson == null) return NotFound("Dərs tapılmadı.");
+
+        var exercises = await db.Exercises
+            .AsNoTracking()
+            .Where(e => e.LessonId == id)
+            .OrderBy(e => e.SortOrder)
+            .Select(e => new ExerciseInput
+            {
+                Id = e.Id,
+                Title = e.Title,
+                Content = e.Content,
+                CorrectAnswer = e.CorrectAnswer,
+                Solution = e.Solution
+            })
+            .ToListAsync();
+
+        return Ok(new LessonEditorData
+        {
+            Id = lesson.Id,
+            SubjectId = lesson.SubjectId ?? 0,
+            Title = lesson.Title,
+            Topic = lesson.Topic,
+            Description = lesson.Description,
+            Exercises = exercises
+        });
+    }
+
+    [HttpPost("lesson-editor")]
+    public async Task<IActionResult> CreateLessonEditor([FromBody] LessonEditorRequest req)
+    {
+        var error = ValidateLessonEditor(req);
+        if (error != null) return BadRequest(error);
+
+        using var db = await _dbFactory.CreateDbContextAsync();
+
+        var subject = await db.Subjects.AsNoTracking().FirstOrDefaultAsync(s => s.Id == req.SubjectId);
+        if (subject == null) return BadRequest("Fənn seçilməyib və ya mövcud deyil.");
+
+        var lesson = new Lesson
+        {
+            Id = "d-" + Guid.NewGuid().ToString("N")[..8],
+            Title = req.Title,
+            Topic = req.Topic,
+            Description = req.Description,
+            Category = subject.Name,
+            SubjectId = subject.Id,
+            SortOrder = (await db.Lessons.MaxAsync(l => (int?)l.SortOrder) ?? -1) + 1
+        };
+        db.Lessons.Add(lesson);
+
+        for (var i = 0; i < req.Exercises.Count; i++)
+        {
+            var e = new Exercise();
+            ApplyExercise(e, req.Exercises[i], i, subject.Id, lesson.Id);
+            db.Exercises.Add(e);
+        }
+
+        await db.SaveChangesAsync();
+        return Ok(new { message = "Dərs yadda saxlanıldı.", id = lesson.Id });
+    }
+
+    [HttpPut("lesson-editor/{id}")]
+    public async Task<IActionResult> UpdateLessonEditor(string id, [FromBody] LessonEditorRequest req)
+    {
+        var error = ValidateLessonEditor(req);
+        if (error != null) return BadRequest(error);
+
+        using var db = await _dbFactory.CreateDbContextAsync();
+
+        var lesson = await db.Lessons.FindAsync(id);
+        if (lesson == null) return NotFound("Dərs tapılmadı.");
+
+        var subject = await db.Subjects.AsNoTracking().FirstOrDefaultAsync(s => s.Id == req.SubjectId);
+        if (subject == null) return BadRequest("Fənn seçilməyib və ya mövcud deyil.");
+
+        var existing = await db.Exercises.Where(e => e.LessonId == id).ToListAsync();
+        var existingIds = existing.Select(e => e.Id).ToHashSet();
+
+        if (req.Exercises.Any(x => x.Id != null && !existingIds.Contains(x.Id.Value)))
+            return BadRequest("Çalışmalardan biri bu dərsə aid deyil.");
+
+        lesson.Title = req.Title;
+        lesson.Topic = req.Topic;
+        lesson.Description = req.Description;
+        lesson.SubjectId = subject.Id;
+
+        // Siyahıdan çıxarılan çalışmalar silinir
+        var keep = req.Exercises.Where(x => x.Id != null).Select(x => x.Id!.Value).ToHashSet();
+        db.Exercises.RemoveRange(existing.Where(e => !keep.Contains(e.Id)));
+
+        for (var i = 0; i < req.Exercises.Count; i++)
+        {
+            var x = req.Exercises[i];
+            if (x.Id != null)
+            {
+                var e = existing.First(e => e.Id == x.Id.Value);
+                ApplyExercise(e, x, i, subject.Id, lesson.Id);
+            }
+            else
+            {
+                var e = new Exercise();
+                ApplyExercise(e, x, i, subject.Id, lesson.Id);
+                db.Exercises.Add(e);
+            }
+        }
+
+        await db.SaveChangesAsync();
+        return Ok(new { message = "Dərs yeniləndi.", id = lesson.Id });
+    }
+
+    private static void ApplyExercise(Exercise e, ExerciseInput x, int order, int subjectId, string lessonId)
+    {
+        e.Title = x.Title;
+        e.Content = x.Content;
+        e.CorrectAnswer = x.CorrectAnswer;
+        e.Solution = x.Solution;
+        e.SortOrder = order;
+        e.SubjectId = subjectId;
+        e.LessonId = lessonId;
+    }
+
+    private static string? ValidateLessonEditor(LessonEditorRequest req)
+    {
+        req.Title = req.Title?.Trim() ?? "";
+        req.Topic = req.Topic?.Trim() ?? "";
+        req.Description = req.Description?.Trim() ?? "";
+        req.Exercises ??= new();
+
+        if (req.Title.Length == 0 || req.Title.Length > 200)
+            return "Dərsin adı 1-200 simvol olmalıdır.";
+        if (req.Topic.Length == 0 || req.Topic.Length > 200)
+            return "Mövzunun adı 1-200 simvol olmalıdır.";
+        if (req.Description.Length > 2000)
+            return "Təsvir 2000 simvoldan uzun ola bilməz.";
+        if (req.Exercises.Count > 100)
+            return "Bir dərsə ən çox 100 çalışma əlavə etmək olar.";
+
+        for (var i = 0; i < req.Exercises.Count; i++)
+        {
+            var x = req.Exercises[i];
+            x.Title = x.Title?.Trim() ?? "";
+            x.Content = x.Content?.Trim() ?? "";
+            x.CorrectAnswer = x.CorrectAnswer?.Trim() ?? "";
+            x.Solution = x.Solution?.Trim() ?? "";
+
+            var n = i + 1;
+            if (x.Content.Length == 0) return $"{n}-ci çalışmanın mətni boşdur.";
+            if (x.Title.Length > 200) return $"{n}-ci çalışmanın başlığı çox uzundur.";
+            if (x.Content.Length > 5000) return $"{n}-ci çalışmanın mətni çox uzundur.";
+            if (x.CorrectAnswer.Length > 1000) return $"{n}-ci çalışmanın cavabı çox uzundur.";
+            if (x.Solution.Length > 5000) return $"{n}-ci çalışmanın həlli çox uzundur.";
+        }
+
+        return null;
+    }
 
     // === DƏRSLƏR ===
+    // === FƏNNLƏR ===
+
+    [HttpGet("subjects")]
+    public async Task<IActionResult> GetSubjects()
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        var list = await db.Subjects
+            .AsNoTracking()
+            .OrderBy(s => s.Name)
+            .Select(s => new SubjectListItem
+            {
+                Id = s.Id,
+                Name = s.Name,
+                Description = s.Description,
+                Icon = s.Icon,
+                Category = s.Category,
+                IsActive = s.IsActive,
+                LessonCount = db.Lessons.Count(l => l.SubjectId == s.Id),
+                MaterialCount = db.Materials.Count(m => m.SubjectId == s.Id)
+            })
+            .ToListAsync();
+
+        return Ok(list);
+    }
+
+    [HttpPost("subjects")]
+    public async Task<IActionResult> AddSubject([FromBody] SubjectRequest req)
+    {
+        var error = NormalizeAndValidate(req);
+        if (error != null) return BadRequest(error);
+
+        using var db = await _dbFactory.CreateDbContextAsync();
+
+        if (await db.Subjects.AnyAsync(s => s.Name == req.Name))
+            return Conflict("Bu adlı fənn artıq mövcuddur.");
+
+        var subject = new Subject
+        {
+            IsActive = req.IsActive,
+            Name = req.Name,
+            Description = req.Description,
+            Icon = req.Icon,
+            Category = req.Category
+
+        };
+
+        db.Subjects.Add(subject);
+        await db.SaveChangesAsync();
+        return Ok(new { message = "Fənn əlavə edildi.", id = subject.Id });
+    }
+
+    [HttpPut("subjects/{id:int}")]
+    public async Task<IActionResult> UpdateSubject(int id, [FromBody] SubjectRequest req)
+    {
+        var error = NormalizeAndValidate(req);
+        if (error != null) return BadRequest(error);
+
+        using var db = await _dbFactory.CreateDbContextAsync();
+        var subject = await db.Subjects.FindAsync(id);
+        if (subject == null) return NotFound("Fənn tapılmadı.");
+
+        if (await db.Subjects.AnyAsync(s => s.Name == req.Name && s.Id != id))
+            return Conflict("Bu adlı fənn artıq mövcuddur.");
+
+        subject.Name = req.Name;
+        subject.Description = req.Description;
+        subject.Icon = req.Icon;
+        subject.Category = req.Category;
+        subject.IsActive = req.IsActive;
+
+        await db.SaveChangesAsync();
+        return Ok(new { message = "Fənn yeniləndi." });
+    }
+
+    [HttpDelete("subjects/{id:int}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> DeleteSubject(int id)
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        var subject = await db.Subjects.FindAsync(id);
+        if (subject == null) return NotFound("Fənn tapılmadı.");
+
+        // İçində məzmun olan fənni təsadüfən silməyək
+        var hasContent =
+            await db.Lessons.AnyAsync(l => l.SubjectId == id) ||
+            await db.Materials.AnyAsync(m => m.SubjectId == id) ||
+            await db.Exercises.AnyAsync(e => e.SubjectId == id) ||
+            await db.QuizQuestions.AnyAsync(q => q.SubjectId == id) ||
+            await db.TheoryGroups.AnyAsync(t => t.SubjectId == id);
+
+        if (hasContent)
+            return Conflict("Bu fənnə dərs, material və ya digər məzmun bağlıdır. Əvvəl onları başqa fənnə köçürün və ya silin.");
+
+        db.Subjects.Remove(subject);
+        await db.SaveChangesAsync();
+        return Ok(new { message = "Fənn silindi." });
+    }
+
+    private static string? NormalizeAndValidate(SubjectRequest req)
+    {
+        req.Name = req.Name?.Trim() ?? "";
+        req.Category = req.Category?.Trim() ?? "";
+        req.Description = req.Description?.Trim() ?? "";
+        req.Icon = req.Icon?.Trim() ?? "";
+
+        if (req.Name.Length == 0 || req.Name.Length > 150)
+            return "Fənnin adı 1-150 simvol olmalıdır.";
+        if (req.Category.Length > 100)
+            return "Kateqoriya 100 simvoldan uzun ola bilməz.";
+        if (req.Description.Length > 1000)
+            return "Təsvir 1000 simvoldan uzun ola bilməz.";
+        if (req.Icon.Length > 16)
+            return "İkon 16 simvoldan uzun ola bilməz.";
+        return null;
+    }
 
     [HttpPost("lessons")]
     public async Task<IActionResult> AddLesson([FromBody] Lesson lesson)
@@ -37,6 +315,8 @@ public class AdminController : ControllerBase
             return BadRequest("ID və başlıq boş ola bilməz.");
 
         using var db = await _dbFactory.CreateDbContextAsync();
+        if (lesson.SubjectId != null && !await db.Subjects.AnyAsync(s => s.Id == lesson.SubjectId))
+            return BadRequest("Belə fənn mövcud deyil.");
 
         if (await db.Lessons.AnyAsync(l => l.Id == lesson.Id))
             return Conflict("Bu ID artıq mövcuddur.");
@@ -63,9 +343,26 @@ public class AdminController : ControllerBase
         lesson.Example = updated.Example ?? new();
         lesson.Source = updated.Source;
         lesson.Refs = updated.Refs ?? new();
+        if (updated.SubjectId != null && !await db.Subjects.AnyAsync(s => s.Id == updated.SubjectId))
+            return BadRequest("Belə fənn mövcud deyil.");
+        lesson.SubjectId = updated.SubjectId;
 
         await db.SaveChangesAsync();
         return Ok(new { message = "Dərs yeniləndi." });
+    }
+    [HttpPut("lessons/{id}/subject")]
+    public async Task<IActionResult> SetLessonSubject(string id, [FromBody] SetSubjectRequest req)
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        var lesson = await db.Lessons.FindAsync(id);
+        if (lesson == null) return NotFound("Dərs tapılmadı.");
+
+        if (req.SubjectId != null && !await db.Subjects.AnyAsync(s => s.Id == req.SubjectId))
+            return BadRequest("Belə fənn mövcud deyil.");
+
+        lesson.SubjectId = req.SubjectId;
+        await db.SaveChangesAsync();
+        return Ok(new { message = "Dərs fənnə bağlandı." });
     }
 
     [HttpDelete("lessons/{id}")]
@@ -179,15 +476,186 @@ public class AdminController : ControllerBase
         db.QuizQuestions.Remove(quiz);
         await db.SaveChangesAsync();
         return Ok(new { message = "Test silindi." });
+
+    }
+    // === SLAYDLAR ===
+
+    private const long MaxSlideImageBytes = 5 * 1024 * 1024;
+
+    private static readonly Regex SlideImageUrl =
+        new(@"^uploads/slides/[0-9a-f]{32}\.(png|jpg|webp)$", RegexOptions.Compiled);
+
+    [HttpPost("slide-images")]
+    [RequestSizeLimit(MaxSlideImageBytes + 1_048_576)]
+    public async Task<IActionResult> UploadSlideImage([FromForm] IFormFile file)
+    {
+        if (file is null || file.Length == 0)
+            return BadRequest("Fayl seçilməyib.");
+
+        if (file.Length > MaxSlideImageBytes)
+            return BadRequest("Şəkil 5 MB-dan böyük ola bilməz.");
+
+        // Növ faylın real məzmununa görə təyin olunur
+        var detected = await DetectTypeAsync(file);
+        if (detected is null || detected.Value.Ext == "pdf")
+            return BadRequest("Yalnız PNG, JPG və WebP şəkilləri qəbul olunur.");
+
+        var dir = Path.Combine(_env.ContentRootPath, "Uploads", "slides");
+        Directory.CreateDirectory(dir);
+
+        var storedName = $"{Guid.NewGuid():N}.{detected.Value.Ext}";
+        await using (var fs = System.IO.File.Create(Path.Combine(dir, storedName)))
+        {
+            await file.CopyToAsync(fs);
+        }
+
+        return Ok(new { url = $"uploads/slides/{storedName}" });
+    }
+
+    [HttpGet("slides/{lessonId}")]
+    public async Task<IActionResult> GetSlides(string lessonId)
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        var lesson = await db.Lessons.AsNoTracking().FirstOrDefaultAsync(l => l.Id == lessonId);
+        if (lesson == null) return NotFound("Dərs tapılmadı.");
+
+        var slides = await db.Slides
+            .AsNoTracking()
+            .Where(s => s.LessonId == lessonId)
+            .OrderBy(s => s.SortOrder)
+            .Select(s => new SlideInput
+            {
+                Id = s.Id,
+                Title = s.Title,
+                Content = s.Content,
+                ImageUrl = s.ImageUrl
+            })
+            .ToListAsync();
+
+        return Ok(new SlideDeckData
+        {
+            LessonId = lesson.Id,
+            LessonTitle = lesson.Title,
+            SubjectId = lesson.SubjectId ?? 0,
+            Topic = lesson.Topic,
+            Slides = slides
+        });
+    }
+
+    [HttpPut("slides/{lessonId}")]
+    public async Task<IActionResult> SaveSlides(string lessonId, [FromBody] SlideDeckRequest req)
+    {
+        var error = ValidateSlides(req);
+        if (error != null) return BadRequest(error);
+
+        using var db = await _dbFactory.CreateDbContextAsync();
+
+        var lesson = await db.Lessons.FindAsync(lessonId);
+        if (lesson == null) return NotFound("Dərs tapılmadı.");
+
+        var existing = await db.Slides.Where(s => s.LessonId == lessonId).ToListAsync();
+        var existingIds = existing.Select(s => s.Id).ToHashSet();
+
+        if (req.Slides.Any(x => x.Id != null && !existingIds.Contains(x.Id.Value)))
+            return BadRequest("Slaydlardan biri bu dərsə aid deyil.");
+
+        lesson.Topic = req.Topic;
+
+        // Siyahıdan çıxarılan slaydlar silinir
+        var keepIds = req.Slides.Where(x => x.Id != null).Select(x => x.Id!.Value).ToHashSet();
+        db.Slides.RemoveRange(existing.Where(s => !keepIds.Contains(s.Id)));
+
+        for (var i = 0; i < req.Slides.Count; i++)
+        {
+            var x = req.Slides[i];
+            var s = x.Id != null ? existing.First(e => e.Id == x.Id.Value) : new Slide();
+
+            s.LessonId = lessonId;
+            s.SortOrder = i;
+            s.Title = x.Title;
+            s.Content = x.Content;
+            s.ImageUrl = string.IsNullOrEmpty(x.ImageUrl) ? null : x.ImageUrl;
+
+            if (x.Id == null) db.Slides.Add(s);
+        }
+
+        // Artıq istifadə olunmayan şəkil faylları
+        var keepImages = req.Slides
+            .Select(x => x.ImageUrl)
+            .Where(u => !string.IsNullOrEmpty(u))
+            .ToHashSet();
+        var orphans = existing
+            .Select(s => s.ImageUrl)
+            .Where(u => !string.IsNullOrEmpty(u) && !keepImages.Contains(u))
+            .ToList();
+
+        await db.SaveChangesAsync();
+
+        foreach (var url in orphans)
+        {
+            var path = Path.Combine(_env.ContentRootPath, "Uploads", "slides", Path.GetFileName(url!));
+            if (System.IO.File.Exists(path))
+                System.IO.File.Delete(path);
+        }
+
+        return Ok(new { message = "Slaydlar yadda saxlanıldı.", id = lessonId });
+    }
+
+    private static string? ValidateSlides(SlideDeckRequest req)
+    {
+        req.Topic = req.Topic?.Trim() ?? "";
+        req.Slides ??= new();
+
+        if (req.Topic.Length == 0 || req.Topic.Length > 200)
+            return "Mövzunun adı 1-200 simvol olmalıdır.";
+        if (req.Slides.Count > 100)
+            return "Bir dərsə ən çox 100 slayd əlavə etmək olar.";
+
+        for (var i = 0; i < req.Slides.Count; i++)
+        {
+            var x = req.Slides[i];
+            x.Title = x.Title?.Trim() ?? "";
+            x.Content = x.Content?.Trim() ?? "";
+            x.ImageUrl = string.IsNullOrWhiteSpace(x.ImageUrl) ? null : x.ImageUrl.Trim();
+
+            var n = i + 1;
+            if (x.Title.Length > 200) return $"{n}-ci slaydın başlığı çox uzundur.";
+            if (x.Content.Length > 5000) return $"{n}-ci slaydın mətni çox uzundur.";
+            if (x.Title.Length == 0 && x.Content.Length == 0 && x.ImageUrl == null)
+                return $"{n}-ci slayd boşdur.";
+
+            // Şəkil ünvanı yalnız bu panelin yüklədiyi formatda ola bilər
+            if (x.ImageUrl != null && !SlideImageUrl.IsMatch(x.ImageUrl))
+                return $"{n}-ci slaydın şəkil ünvanı yanlışdır.";
+        }
+
+        return null;
     }
 
     // === MATERİALLAR (PDF və şəkillər) ===
+    // === MATERİALLAR (PDF) ===
 
     [HttpGet("materials")]
     public async Task<IActionResult> GetMaterials()
     {
         using var db = await _dbFactory.CreateDbContextAsync();
-        var list = await db.Materials.AsNoTracking().OrderBy(m => m.SortOrder).ToListAsync();
+        var list = await db.Materials
+            .AsNoTracking()
+            .OrderByDescending(m => m.SortOrder)
+            .Select(m => new MaterialListItem
+            {
+                Id = m.Id,
+                Title = m.Title,
+                Type = m.Type,
+                Url = m.Url,
+                Description = m.Description,
+                SubjectId = m.SubjectId,
+                SubjectName = m.Subject != null ? m.Subject.Name : null,
+                LessonId = m.LessonId,
+                LessonTitle = m.Lesson != null ? m.Lesson.Title : null
+            })
+            .ToListAsync();
+
         return Ok(list);
     }
 
@@ -196,6 +664,8 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> UploadMaterial(
         [FromForm] IFormFile file,
         [FromForm] string title,
+        [FromForm] int subjectId,
+        [FromForm] string? lessonId,
         [FromForm] string? description)
     {
         if (file is null || file.Length == 0)
@@ -206,17 +676,40 @@ public class AdminController : ControllerBase
 
         title = title?.Trim() ?? "";
         if (title.Length == 0 || title.Length > 200)
-            return BadRequest("Başlıq 1-200 simvol olmalıdır.");
+            return BadRequest("Mövzunun adı 1-200 simvol olmalıdır.");
 
-        // Faylın növü adına və ya göndərilən tipə görə yox, real məzmununa görə təyin olunur
+        lessonId = string.IsNullOrWhiteSpace(lessonId) ? null : lessonId.Trim();
+
+        using var db = await _dbFactory.CreateDbContextAsync();
+
+        // Əvvəl bazanı yoxlayırıq, fayl yalnız hər şey düzgün olanda diskə yazılır
+        if (!await db.Subjects.AnyAsync(s => s.Id == subjectId))
+            return BadRequest("Belə fənn mövcud deyil.");
+
+        if (lessonId != null)
+        {
+            var lesson = await db.Lessons
+                .AsNoTracking()
+                .Where(l => l.Id == lessonId)
+                .Select(l => new { l.SubjectId })
+                .FirstOrDefaultAsync();
+
+            if (lesson is null)
+                return BadRequest("Belə dərs mövcud deyil.");
+
+            if (lesson.SubjectId != null && lesson.SubjectId != subjectId)
+                return BadRequest("Seçilən dərs bu fənnə aid deyil.");
+        }
+
+        // Növ faylın real məzmununa görə təyin olunur (ad və ya Content-Type-a güvənmirik)
         var detected = await DetectTypeAsync(file);
-        if (detected is null)
-            return BadRequest("Yalnız PDF, PNG, JPG və WebP faylları qəbul olunur.");
+        if (detected is null || detected.Value.Ext != "pdf")
+            return BadRequest("Yalnız PDF faylı qəbul olunur.");
 
         var uploadsDir = Path.Combine(_env.ContentRootPath, "Uploads");
         Directory.CreateDirectory(uploadsDir);
 
-        var storedName = $"{Guid.NewGuid():N}.{detected.Value.Ext}";
+        var storedName = $"{Guid.NewGuid():N}.pdf";
         var fullPath = Path.Combine(uploadsDir, storedName);
 
         await using (var fs = System.IO.File.Create(fullPath))
@@ -226,22 +719,22 @@ public class AdminController : ControllerBase
 
         try
         {
-            using var db = await _dbFactory.CreateDbContextAsync();
-
             var material = new Material
             {
                 Id = "m-" + Guid.NewGuid().ToString("N")[..8],
                 Title = title,
                 Description = description?.Trim() ?? "",
-                Type = detected.Value.Type,
+                Type = "PDF",
                 Url = $"uploads/{storedName}",
+                SubjectId = subjectId,
+                LessonId = lessonId,
                 SortOrder = (await db.Materials.MaxAsync(m => (int?)m.SortOrder) ?? -1) + 1
             };
 
             db.Materials.Add(material);
             await db.SaveChangesAsync();
 
-            return Ok(new { message = "Material əlavə edildi.", id = material.Id, url = material.Url });
+            return Ok(new { message = "PDF əlavə edildi.", id = material.Id, url = material.Url });
         }
         catch
         {
@@ -263,7 +756,7 @@ public class AdminController : ControllerBase
         db.Materials.Remove(material);
         await db.SaveChangesAsync();
 
-        // Faylı yalnız bu panelin yüklədiyi qovluqdan silirik (köhnə materials/ qovluğuna toxunmuruq)
+        // Faylı yalnız bu panelin yüklədiyi qovluqdan silirik
         if (material.Url.StartsWith("uploads/", StringComparison.Ordinal))
         {
             var name = Path.GetFileName(material.Url);
@@ -297,7 +790,7 @@ public class AdminController : ControllerBase
         if (head[0] == 0xFF && head[1] == 0xD8 && head[2] == 0xFF)
             return ("jpg", "Şəkil");
 
-        // WebP: "RIFF" .... "WEBP"
+        // WebP
         if (read >= 12 &&
             head[0] == 0x52 && head[1] == 0x49 && head[2] == 0x46 && head[3] == 0x46 &&
             head[8] == 0x57 && head[9] == 0x45 && head[10] == 0x42 && head[11] == 0x50)

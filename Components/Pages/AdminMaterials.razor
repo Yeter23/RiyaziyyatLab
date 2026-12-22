@@ -5,10 +5,12 @@
 @using System.IdentityModel.Tokens.Jwt
 @using System.Security.Claims
 @using RiyaziyyatLab.Models
+@using RiyaziyyatLab.Services
 @inject HttpClient Http
 @inject IJSRuntime JS
+@inject ContentService ContentService
 
-<h3 class="mb-4">Materiallar (PDF və şəkillər)</h3>
+<h3 class="mb-4">Dərs materialları (PDF)</h3>
 
 @if (!ready)
 {
@@ -31,37 +33,66 @@ else
     }
 
     <div class="row">
-        <div class="col-md-5">
+        <div class="col-lg-5">
             <div class="card shadow-sm mb-4">
                 <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0">Yeni material yüklə</h5>
+                    <h5 class="mb-0">PDF əlavə et</h5>
                 </div>
                 <div class="card-body">
                     <div class="mb-3">
-                        <label class="form-label">Başlıq</label>
+                        <label class="form-label">Fənnin adı</label>
+                        <select class="form-select" @bind="subjectId" @bind:after="OnSubjectChanged">
+                            <option value="0">— Fənn seçin —</option>
+                            @foreach (var s in subjects)
+                            {
+                                <option value="@s.Id">@s.Name</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Dərsin adı (ixtiyari)</label>
+                        <select class="form-select" @bind="lessonId" disabled="@(subjectId == 0)">
+                            <option value="">— Dərs seçin —</option>
+                            @foreach (var l in lessonsForSubject)
+                            {
+                                <option value="@l.Id">@l.Title</option>
+                            }
+                        </select>
+                        @if (subjectId != 0 && lessonsForSubject.Count == 0)
+                        {
+                            <div class="form-text">Bu fənnə hələ dərs bağlanmayıb. PDF yenə də fənnə əlavə olunacaq.</div>
+                        }
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Mövzunun adı</label>
                         <input type="text" class="form-control" @bind="title" maxlength="200" />
                     </div>
+
                     <div class="mb-3">
                         <label class="form-label">Təsvir (ixtiyari)</label>
                         <input type="text" class="form-control" @bind="description" />
                     </div>
+
                     <div class="mb-3">
-                        <label class="form-label">Fayl (PDF, PNG, JPG, WebP, ən çox 15 MB)</label>
-                        <InputFile @key="inputKey" class="form-control" OnChange="OnFileSelected"
-                                   accept=".pdf,.png,.jpg,.jpeg,.webp" />
+                        <label class="form-label">PDF faylı (ən çox 15 MB)</label>
+                        <InputFile @key="inputKey" class="form-control" OnChange="OnFileSelected" accept=".pdf,application/pdf" />
                     </div>
+
                     @if (file is not null)
                     {
                         <p class="text-muted small">Seçilib: @file.Name (@(file.Size / 1024) KB)</p>
                     }
+
                     <button class="btn btn-success w-100" @onclick="Upload" disabled="@uploading">
-                        @(uploading ? "Yüklənir..." : "Yüklə")
+                        @(uploading ? "Yüklənir..." : "PDF əlavə et")
                     </button>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-7">
+        <div class="col-lg-7">
             <div class="card shadow-sm">
                 <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">Mövcud materiallar</h5>
@@ -82,8 +113,9 @@ else
                             <table class="table table-hover align-middle">
                                 <thead>
                                     <tr>
-                                        <th>Başlıq</th>
-                                        <th>Növ</th>
+                                        <th>Mövzu</th>
+                                        <th>Fənn</th>
+                                        <th>Dərs</th>
                                         <th>Fayl</th>
                                         @if (isAdmin)
                                         {
@@ -96,8 +128,9 @@ else
                                     {
                                         <tr>
                                             <td>@m.Title</td>
-                                            <td>@m.Type</td>
-                                            <td><a href="@m.Url" target="_blank" rel="noopener">Aç</a></td>
+                                            <td>@(m.SubjectName ?? "—")</td>
+                                            <td>@(m.LessonTitle ?? "—")</td>
+                                            <td><a href="/@m.Url.TrimStart('/')" target="_blank" rel="noopener">Aç</a></td>
                                             @if (isAdmin)
                                             {
                                                 <td>
@@ -124,7 +157,13 @@ else
     private bool isAdmin;
     private string? token;
 
-    private List<Material>? materials;
+    private List<MaterialListItem>? materials;
+    private List<Subject> subjects = new();
+    private List<Lesson> allLessons = new();
+    private List<Lesson> lessonsForSubject = new();
+
+    private int subjectId;
+    private string lessonId = "";
     private string title = "";
     private string description = "";
     private IBrowserFile? file;
@@ -144,7 +183,11 @@ else
         ready = true;
 
         if (canUse)
+        {
+            subjects = await ContentService.GetSubjectsAsync();
+            allLessons = await ContentService.GetLessonsAsync();
             await LoadMaterials();
+        }
 
         StateHasChanged();
     }
@@ -173,6 +216,12 @@ else
         return request;
     }
 
+    private void OnSubjectChanged()
+    {
+        lessonId = "";
+        lessonsForSubject = allLessons.Where(l => l.SubjectId == subjectId).ToList();
+    }
+
     private void OnFileSelected(InputFileChangeEventArgs e)
     {
         file = e.File;
@@ -187,7 +236,7 @@ else
 
             if (response.IsSuccessStatusCode)
             {
-                materials = await response.Content.ReadFromJsonAsync<List<Material>>() ?? new();
+                materials = await response.Content.ReadFromJsonAsync<List<MaterialListItem>>() ?? new();
             }
             else
             {
@@ -206,15 +255,27 @@ else
     {
         message = "";
 
-        if (file is null)
+        if (subjectId == 0)
         {
-            Fail("Əvvəl fayl seçin.");
+            Fail("Fənn seçin.");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(title))
         {
-            Fail("Başlıq boş ola bilməz.");
+            Fail("Mövzunun adını yazın.");
+            return;
+        }
+
+        if (file is null)
+        {
+            Fail("PDF faylı seçin.");
+            return;
+        }
+
+        if (!file.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+        {
+            Fail("Yalnız PDF faylı seçilə bilər.");
             return;
         }
 
@@ -231,10 +292,12 @@ else
             using var content = new MultipartFormDataContent();
             await using var stream = file.OpenReadStream(MaxSize);
 
-            // Fayl adı serverdə istifadə olunmur, ona görə sabit ad veririk
-            content.Add(new StreamContent(stream), "file", "upload");
+            content.Add(new StreamContent(stream), "file", "upload.pdf");
             content.Add(new StringContent(title.Trim()), "title");
+            content.Add(new StringContent(subjectId.ToString()), "subjectId");
             content.Add(new StringContent(description?.Trim() ?? ""), "description");
+            if (!string.IsNullOrEmpty(lessonId))
+                content.Add(new StringContent(lessonId), "lessonId");
 
             using var request = Authed(HttpMethod.Post, "api/Admin/materials");
             request.Content = content;
@@ -243,12 +306,13 @@ else
 
             if (response.IsSuccessStatusCode)
             {
-                message = "Material əlavə edildi.";
+                message = "PDF uğurla əlavə edildi.";
                 isError = false;
                 title = "";
                 description = "";
+                lessonId = "";
                 file = null;
-                inputKey++;               // fayl seçimini sıfırlayır
+                inputKey++;               // fayl seçimini sıfırlayır, fənn seçimi qalır
                 await LoadMaterials();
             }
             else if (response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
@@ -271,7 +335,7 @@ else
         }
     }
 
-    private async Task Delete(Material m)
+    private async Task Delete(MaterialListItem m)
     {
         var sure = await JS.InvokeAsync<bool>("confirm", $"\"{m.Title}\" silinsin?");
         if (!sure) return;

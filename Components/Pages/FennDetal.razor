@@ -1,0 +1,93 @@
+﻿@page "/fenler/{Id:int}"
+@using RiyaziyyatLab.Models
+@using RiyaziyyatLab.Services
+@inject ContentService ContentService
+@inject NavigationManager Nav
+
+@if (subject == null)
+{
+    <p><em>Yüklənir...</em></p>
+}
+else
+{
+    <div class="mb-4">
+        <button class="btn btn-outline-secondary btn-sm mb-3" @onclick="GoBack">← Fənlərə qayıt</button>
+        <h2>@subject.Icon @subject.Name</h2>
+        <span class="badge bg-primary mb-3">@subject.Category</span>
+        <p class="lead">@subject.Description</p>
+    </div>
+
+    <h4>Fənn bölmələri</h4>
+    <div class="row mt-3">
+        <div class="col-md-6 mb-3">
+            <a href="/fenler/@Id/dersler" class="text-decoration-none">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title">📖 Dərs materialları</h5>
+                            <p class="card-text text-muted small">Mühazirə mətnləri, konspektlər, mövzu izahları və təqdimatlar.</p>
+                        </div>
+                        <span class="text-primary">Bax →</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 mb-3">
+            <a href="/fenler/@Id/testler" class="text-decoration-none">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title">✅ Testlər</h5>
+                            <p class="card-text text-muted small">Mövzular üzrə özünüqiymətləndirmə testləri, onlayn sınaqlar və qiymətləndirmə.</p>
+                        </div>
+                        <span class="text-primary">Bax →</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 mb-3">
+            <a href="/fenler/@Id/nezariyye" class="text-decoration-none">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title">📝 Kollokvium sualları</h5>
+                            <p class="card-text text-muted small">I və II kollokviumlar üçün hazırlıq sualları, nümunəvi imtahan tapşırıqları.</p>
+                        </div>
+                        <span class="text-primary">Bax →</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 mb-3">
+            <a href="/fenler/@Id/calismalar" class="text-decoration-none">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title">📝 Çalışmalar</h5>
+                            <p class="card-text text-muted small">Hər mövzuya aid praktiki çalışmalar, məsələlər, həlli nümunələri və ev tapşırıqları.</p>
+                        </div>
+                        <span class="text-primary">Bax →</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Subject? subject;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var subjects = await ContentService.GetSubjectsAsync();
+        subject = subjects.FirstOrDefault(s => s.Id == Id);
+    }
+
+    private void GoBack()
+    {
+        Nav.NavigateTo("/fenler");
+    }
+}

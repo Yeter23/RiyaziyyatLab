@@ -1,15 +1,18 @@
-﻿using RiyaziyyatLab.Components;
-using System.Text.Json;
-using RiyaziyyatLab.Services;
-using Microsoft.EntityFrameworkCore;
-using RiyaziyyatLab.Data;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
-using System.Text;
-using Microsoft.OpenApi.Models;
-using Swashbuckle.AspNetCore.SwaggerGen;
-using System.Threading.RateLimiting;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using RiyaziyyatLab.Components;
+using RiyaziyyatLab.Data;
+using RiyaziyyatLab.Models;
+using RiyaziyyatLab.Services;
+using Swashbuckle.AspNetCore.SwaggerGen;
+using System.Text;
+using System.Text.Json;
+using System.Threading.RateLimiting;
+
 
 var builder = WebApplication.CreateBuilder(args);
 var jwtKey = builder.Configuration["Jwt:Key"];
@@ -100,6 +103,18 @@ using (var scope = app.Services.CreateScope())
 
     db.Database.Migrate();
     DbInitializer.Seed(db, app.Environment.ContentRootPath, app.Configuration);
+    if (!db.Subjects.Any())
+    {
+        db.Subjects.AddRange(
+            new Subject { Name = "Diferensial tənliklər", Category = "Əsas fənn (Bakalavr)", Icon = "📈" },
+            new Subject { Name = "Xətti cəbr və həndəsə", Category = "Əsas fənn (Bakalavr)", Icon = "📐" },
+            new Subject { Name = "Riyazi analiz", Category = "Əsas fənn (Bakalavr)", Icon = "∫" },
+            new Subject { Name = "Diskret riyaziyyat", Category = "İxtisas fənni (Bakalavr)", Icon = "🔢" },
+            new Subject { Name = "Ehtimal nəzəriyyəsi və riyazi statistika", Category = "İxtisas fənni (Bakalavr)", Icon = "🎲" },
+            new Subject { Name = "Hesablama riyaziyyatı", Category = "Tətbiqi riyaziyyat (Bakalavr)", Icon = "🧮" }
+        );
+        db.SaveChanges();
+    }
 }
 
 // === Middleware-lər ===
@@ -115,6 +130,13 @@ else
 }
 
 app.UseHttpsRedirection();
+var uploadsPath = Path.Combine(app.Environment.ContentRootPath, "Uploads");
+Directory.CreateDirectory(uploadsPath);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploadsPath),
+    RequestPath = "/uploads"
+});
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

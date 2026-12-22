@@ -1,0 +1,86 @@
+﻿@page "/slaydlar/{LessonId}"
+@using RiyaziyyatLab.Models
+@using RiyaziyyatLab.Services
+@inject ContentService ContentService
+
+@if (!loaded)
+{
+    <p><em>Yüklənir...</em></p>
+}
+else if (lesson == null)
+{
+    <p>Dərs tapılmadı.</p>
+}
+else
+{
+    <div class="mb-3">
+        @if (lesson.SubjectId != null)
+        {
+            <a href="/fenler/@lesson.SubjectId/dersler">← Dərs materiallarına qayıt</a>
+        }
+        <h4 class="mt-2 mb-1">@lesson.Title</h4>
+        @if (!string.IsNullOrWhiteSpace(lesson.Topic))
+        {
+            <span class="badge bg-secondary">@lesson.Topic</span>
+        }
+    </div>
+
+    @if (slides.Count == 0)
+    {
+        <p class="text-muted">Bu dərs üçün slayd hazırlanmayıb.</p>
+    }
+    else
+    {
+        var slide = slides[index];
+
+        <div class="card shadow">
+            <div class="card-body p-4" style="min-height: 360px;">
+                @if (!string.IsNullOrWhiteSpace(slide.Title))
+                {
+                    <h3 class="mb-3">@slide.Title</h3>
+                }
+                @if (!string.IsNullOrWhiteSpace(slide.Content))
+                {
+                    <MathText @key="slide.Id" Text="@slide.Content" />
+                }
+                @if (!string.IsNullOrEmpty(slide.ImageUrl))
+                {
+                    <div class="mt-3">
+                        <img src="/@slide.ImageUrl" alt="@slide.Title" class="img-fluid rounded"
+                             style="max-height: 420px;" />
+                    </div>
+                }
+            </div>
+            <div class="card-footer d-flex justify-content-between align-items-center">
+                <button class="btn btn-outline-primary" disabled="@(index == 0)" @onclick="Prev">← Əvvəlki</button>
+                <span class="text-muted">@(index + 1) / @slides.Count</span>
+                <button class="btn btn-primary" disabled="@(index == slides.Count - 1)" @onclick="Next">Növbəti →</button>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public string LessonId { get; set; } = "";
+
+    private Lesson? lesson;
+    private List<Slide> slides = new();
+    private int index;
+    private bool loaded;
+    private string? loadedFor;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loadedFor == LessonId) return;
+        loadedFor = LessonId;
+
+        loaded = false;
+        index = 0;
+        lesson = await ContentService.GetLessonByIdAsync(LessonId);
+        slides = lesson == null ? new() : await ContentService.GetSlidesByLessonAsync(LessonId);
+        loaded = true;
+    }
+
+    private void Prev() { if (index > 0) index--; }
+    private void Next() { if (index < slides.Count - 1) index++; }
+}
