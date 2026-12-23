@@ -72,6 +72,7 @@
                     <a class="text-decoration-none d-block mb-1" href="/admin/ders-yarat">Dərs yarat →</a>
                     <a class="text-decoration-none d-block mb-1" href="/admin/slaydlar">Slayd hazırla →</a>
                     <a class="text-decoration-none d-block mb-1" href="/admin/testler">Test hazırla →</a>
+                    <a class="text-decoration-none d-block mb-1" href="/admin/kollokvium">Kollokvium hazırla →</a>
                     <button class="btn btn-link p-0 text-decoration-none" @onclick='() => Open("new")'>Sual / test əlavə et →</button>
                 </div>
             </div>
@@ -353,6 +354,7 @@
                                     </td>
                                     <td>
                                         <button class="btn btn-link p-0 text-decoration-none" @onclick="() => StartEditSubject(s)">Redaktə et</button>
+                                        <a class="text-decoration-none ms-2" href="/admin/kollokvium/@s.Id">Kollokvium</a>
                                         @if (isAdmin)
                                         {
                                             <span class="text-muted mx-1">·</span>

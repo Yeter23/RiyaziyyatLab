@@ -1,0 +1,377 @@
+﻿@page "/admin/kollokvium"
+@page "/admin/kollokvium/{SubjectIdParam:int}"
+@using System.Net.Http.Headers
+@using System.Net.Http.Json
+@using System.IdentityModel.Tokens.Jwt
+@using System.Security.Claims
+@using RiyaziyyatLab.Models
+@using RiyaziyyatLab.Services
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject ContentService ContentService
+
+@if (!ready)
+{
+    <p>Yoxlanılır...</p>
+}
+else if (!canUse)
+{
+    <div class="alert alert-danger">
+        Bu səhifə yalnız Admin və Müəllim üçündür. Əvvəl <a href="/admin">Admin panelə</a> daxil olun,
+        sonra <b>eyni tabda</b> bu səhifəyə qayıdın.
+    </div>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h3 class="mb-1">Kollokvium sualları</h3>
+            <a href="/admin">← Admin panelə qayıt</a>
+        </div>
+        <button class="btn btn-success" @onclick="Save" disabled="@(saving || deck is null)">
+            @(saving ? "Saxlanılır..." : "Yadda saxla")
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert @(isError ? "alert-danger" : "alert-success")">@message</div>
+    }
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <label class="form-label">Fənnin adı</label>
+            <select class="form-select" @bind="subjectId" @bind:after="OnSubjectChanged">
+                <option value="0">Fənni seçin (məsələn: Diferensial tənliklər)</option>
+                @foreach (var s in subjects)
+                {
+                    <option value="@s.Id">@s.Name</option>
+                }
+            </select>
+            @if (deck is not null && lessonsForSubject.Count == 0)
+            {
+                <div class="form-text text-danger">
+                    Bu fənnə hələ dərs bağlanmayıb. Hər kollokvium sualı bir dərsə aid olmalıdır,
+                    əvvəl <a href="/admin/ders-yarat">dərs yaradın</a>.
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (loading)
+    {
+        <p>Yüklənir...</p>
+    }
+    else if (deck is not null)
+    {
+        @if (unlinked.Count > 0)
+        {
+            <div class="alert alert-warning">
+                <strong>Fənnə bağlı olmayan köhnə qruplar var:</strong>
+                @foreach (var u in unlinked)
+                {
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <span>@u.Title (@u.ItemCount sual)</span>
+                        <button class="btn btn-sm btn-outline-dark" @onclick="() => Attach(u)">Bu fənnə bağla</button>
+                    </div>
+                }
+                <div class="small mt-2">
+                    Bağladıqdan sonra suallarda dərs seçilməlidir, çünki köhnə dərslər bu fənnə aid olmaya bilər.
+                </div>
+            </div>
+        }
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Qruplar (@deck.Groups.Count)</h5>
+            <button class="btn btn-success" @onclick="AddGroup">+ Qrup əlavə et</button>
+        </div>
+
+        @if (deck.Groups.Count == 0)
+        {
+            <div class="alert alert-info">Hələ qrup yoxdur. Məsələn "Kollokvium I" adlı qrup yaradın.</div>
+        }
+
+        @for (var i = 0; i < deck.Groups.Count; i++)
+        {
+            var gi = i;
+            var g = deck.Groups[gi];
+
+            <div class="card shadow-sm mb-4" @key="g">
+                <div class="card-header d-flex justify-content-between align-items-center gap-2">
+                    <input type="text" class="form-control" maxlength="200" placeholder="Məsələn: Kollokvium I"
+                           @bind="g.Title" />
+                    <button class="btn btn-sm btn-outline-danger text-nowrap" @onclick="() => RemoveGroup(gi)">Qrupu sil</button>
+                </div>
+                <div class="card-body">
+                    @if (g.Items.Count == 0)
+                    {
+                        <p class="text-muted">Bu qrupda hələ sual yoxdur.</p>
+                    }
+
+                    @for (var j = 0; j < g.Items.Count; j++)
+                    {
+                        var ii = j;
+                        var it = g.Items[ii];
+
+                        <div class="border rounded p-3 mb-3" @key="it">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <strong>Sual @(ii + 1)</strong>
+                                <button class="btn btn-sm btn-outline-danger" @onclick="() => RemoveItem(g, ii)">Sil</button>
+                            </div>
+
+                            <div class="mb-2">
+                                <label class="form-label">Dərsin adı</label>
+                                <select class="form-select" value="@it.LessonId"
+                                        @onchange="e => SetLesson(it, e.Value?.ToString())">
+                                    <option value="">Dərsi seçin</option>
+                                    @foreach (var l in lessonsForSubject)
+                                    {
+                                        <option value="@l.Id">@l.Title</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <MathEditor Label="Sual" Rows="3" @bind-Value="it.Title" />
+                        </div>
+                    }
+
+                    <button class="btn btn-sm btn-outline-primary" @onclick="() => AddItem(g)">+ Sual əlavə et</button>
+                </div>
+            </div>
+        }
+
+        @if (deck.Groups.Count > 0)
+        {
+            <button class="btn btn-success w-100 mb-4" @onclick="Save" disabled="@saving">
+                @(saving ? "Saxlanılır..." : "Yadda saxla")
+            </button>
+        }
+    }
+}
+
+@code {
+    [Parameter] public int? SubjectIdParam { get; set; }
+
+    private bool ready;
+    private bool canUse;
+    private bool loading;
+    private bool saving;
+    private string? token;
+
+    private List<Subject> subjects = new();
+    private List<Lesson> allLessons = new();
+    private List<Lesson> lessonsForSubject = new();
+    private List<UnlinkedGroup> unlinked = new();
+
+    private int subjectId;
+    private TheoryDeckData? deck;
+    private string message = "";
+    private bool isError;
+
+    private class UnlinkedGroup
+    {
+        public int Id { get; set; }
+        public string Title { get; set; } = "";
+        public int ItemCount { get; set; }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        token = await JS.InvokeAsync<string?>("sessionStorage.getItem", "authToken");
+        var role = GetRole(token);
+        canUse = role == "Admin" || role == "Teacher";
+        ready = true;
+
+        if (canUse)
+        {
+            subjects = await ContentService.GetSubjectsAsync();
+            allLessons = await ContentService.GetLessonsAsync();
+
+            if (SubjectIdParam != null && subjects.Any(s => s.Id == SubjectIdParam))
+            {
+                subjectId = SubjectIdParam.Value;
+                await LoadAll();
+            }
+        }
+
+        StateHasChanged();
+    }
+
+    private static string? GetRole(string? t)
+    {
+        if (string.IsNullOrEmpty(t)) return null;
+
+        try
+        {
+            var jwt = new JwtSecurityTokenHandler().ReadJwtToken(t);
+            if (jwt.ValidTo < DateTime.UtcNow) return null;
+
+            return jwt.Claims.FirstOrDefault(c => c.Type == "role" || c.Type == ClaimTypes.Role)?.Value;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private HttpRequestMessage Authed(HttpMethod method, string url)
+    {
+        var request = new HttpRequestMessage(method, url);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return request;
+    }
+
+    private async Task OnSubjectChanged()
+    {
+        deck = null;
+        message = "";
+        if (subjectId == 0) return;
+        await LoadAll();
+    }
+
+    private async Task LoadAll()
+    {
+        loading = true;
+        lessonsForSubject = allLessons.Where(l => l.SubjectId == subjectId).ToList();
+        await LoadDeck();
+        await LoadUnlinked();
+        loading = false;
+    }
+
+    private async Task LoadDeck()
+    {
+        try
+        {
+            using var request = Authed(HttpMethod.Get, $"api/Admin/theory-editor/{subjectId}");
+            var response = await Http.SendAsync(request);
+
+            if (response.IsSuccessStatusCode)
+                deck = await response.Content.ReadFromJsonAsync<TheoryDeckData>();
+            else
+                Fail("Suallar yüklənmədi.");
+        }
+        catch
+        {
+            Fail("Serverə qoşulmaq mümkün olmadı.");
+        }
+    }
+
+    private async Task LoadUnlinked()
+    {
+        try
+        {
+            using var request = Authed(HttpMethod.Get, "api/Admin/theory-unlinked");
+            var response = await Http.SendAsync(request);
+            unlinked = response.IsSuccessStatusCode
+                ? await response.Content.ReadFromJsonAsync<List<UnlinkedGroup>>() ?? new()
+                : new();
+        }
+        catch
+        {
+            unlinked = new();
+        }
+    }
+
+    private async Task Attach(UnlinkedGroup u)
+    {
+        try
+        {
+            using var request = Authed(HttpMethod.Post, $"api/Admin/theory-groups/{u.Id}/subject/{subjectId}");
+            var response = await Http.SendAsync(request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                message = "Qrup fənnə bağlandı. İndi suallarda dərsi seçin və yadda saxlayın.";
+                isError = false;
+                await LoadDeck();
+                await LoadUnlinked();
+            }
+            else
+            {
+                Fail("Qrupu bağlamaq mümkün olmadı.");
+            }
+        }
+        catch
+        {
+            Fail("Serverə qoşulmaq mümkün olmadı.");
+        }
+    }
+
+    private void AddGroup() => deck?.Groups.Add(new TheoryGroupInput());
+
+    private void RemoveGroup(int index) => deck?.Groups.RemoveAt(index);
+
+    private void AddItem(TheoryGroupInput g)
+    {
+        // Fənnin yalnız bir dərsi varsa, onu avtomatik seçirik
+        var lessonId = lessonsForSubject.Count == 1 ? lessonsForSubject[0].Id : "";
+        g.Items.Add(new TheoryItemInput { LessonId = lessonId });
+    }
+
+    private void RemoveItem(TheoryGroupInput g, int index) => g.Items.RemoveAt(index);
+
+    private void SetLesson(TheoryItemInput it, string? value) => it.LessonId = value ?? "";
+
+    private async Task Save()
+    {
+        message = "";
+        if (deck is null) return;
+
+        for (var gi = 0; gi < deck.Groups.Count; gi++)
+        {
+            var g = deck.Groups[gi];
+            if (string.IsNullOrWhiteSpace(g.Title)) { Fail($"{gi + 1}-ci qrupun adını yazın."); return; }
+
+            for (var ii = 0; ii < g.Items.Count; ii++)
+            {
+                var it = g.Items[ii];
+                if (string.IsNullOrWhiteSpace(it.Title)) { Fail($"{gi + 1}-ci qrupun {ii + 1}-ci sualı boşdur."); return; }
+                if (string.IsNullOrEmpty(it.LessonId)) { Fail($"{gi + 1}-ci qrupun {ii + 1}-ci sualı üçün dərs seçin."); return; }
+            }
+        }
+
+        saving = true;
+
+        try
+        {
+            using var request = Authed(HttpMethod.Put, $"api/Admin/theory-editor/{subjectId}");
+            request.Content = JsonContent.Create(new TheoryDeckRequest { Groups = deck.Groups });
+
+            var response = await Http.SendAsync(request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                await LoadDeck();
+                message = "Kollokvium sualları yadda saxlanıldı.";
+                isError = false;
+            }
+            else if (response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+            {
+                Fail("İcazə yoxdur və ya sessiyanın vaxtı bitib. Yenidən daxil olun.");
+            }
+            else
+            {
+                var text = await response.Content.ReadAsStringAsync();
+                Fail(string.IsNullOrWhiteSpace(text) || text.TrimStart().StartsWith("{")
+                    ? "Yadda saxlamaq mümkün olmadı."
+                    : text.Trim('"'));
+            }
+        }
+        catch
+        {
+            Fail("Yadda saxlamaq mümkün olmadı.");
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private void Fail(string text)
+    {
+        message = text;
+        isError = true;
+    }
+}

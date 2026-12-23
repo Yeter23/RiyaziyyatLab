@@ -22,15 +22,25 @@ else
                 <h5 class="mb-0">@group.Title</h5>
             </div>
             <div class="card-body">
-                <ul class="list-group list-group-flush">
-                    @for (int i = 0; i < group.Items.Count; i++)
-                    {
-                        <li class="list-group-item">
-                            <span class="badge bg-primary me-2">@(i + 1)</span>
-                            @group.Items[i].Title
-                        </li>
-                    }
-                </ul>
+                @if (!group.Items.Any())
+                {
+                    <p class="text-muted mb-0">Bu qrupda sual yoxdur.</p>
+                }
+                else
+                {
+                    <ol class="list-group list-group-numbered list-group-flush">
+                        @foreach (var item in group.Items.OrderBy(i => i.Id))
+                        {
+                            <li class="list-group-item d-flex flex-column">
+                                @if (lessonTitles.TryGetValue(item.LessonId, out var lt))
+                                {
+                                    <span class="badge bg-info text-dark align-self-start mb-1">@lt</span>
+                                }
+                                <MathText Text="@item.Title" />
+                            </li>
+                        }
+                    </ol>
+                }
             </div>
         </div>
     }
@@ -40,6 +50,7 @@ else
     [Parameter] public int Id { get; set; }
     private Subject? subject;
     private List<TheoryGroup>? theoryGroups;
+    private Dictionary<string, string> lessonTitles = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -47,7 +58,11 @@ else
         subject = subjects.FirstOrDefault(s => s.Id == Id);
         if (subject != null)
         {
-            theoryGroups = await ContentService.GetTheoryGroupsBySubjectAsync(Id);
+            theoryGroups = (await ContentService.GetTheoryGroupsBySubjectAsync(Id))
+                .OrderBy(g => g.Id).ToList();
+
+            var lessons = await ContentService.GetLessonsAsync();
+            lessonTitles = lessons.Where(l => l.SubjectId == Id).ToDictionary(l => l.Id, l => l.Title);
         }
     }
 }
