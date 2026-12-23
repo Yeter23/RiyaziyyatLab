@@ -64,7 +64,7 @@
     <!-- Kartlar -->
     <div class="row g-3 mb-4">
         <div class="col-md-6 col-xl-3">
-            <div class="card shadow-sm h-100 @(section == "new" ? "border-primary" : "")">
+            <div class="card shadow-sm h-100">
                 <div class="card-body">
                     <div class="fs-3 mb-2">➕</div>
                     <h5 class="card-title">Dərs, çalışma və slayd</h5>
@@ -73,7 +73,7 @@
                     <a class="text-decoration-none d-block mb-1" href="/admin/slaydlar">Slayd hazırla →</a>
                     <a class="text-decoration-none d-block mb-1" href="/admin/testler">Test hazırla →</a>
                     <a class="text-decoration-none d-block mb-1" href="/admin/kollokvium">Kollokvium hazırla →</a>
-                    <button class="btn btn-link p-0 text-decoration-none" @onclick='() => Open("new")'>Sual / test əlavə et →</button>
+                  @*   <button class="btn btn-link p-0 text-decoration-none" @onclick='() => Open("new")'>Sual / test əlavə et →</button> *@
                 </div>
             </div>
         </div>
@@ -110,7 +110,7 @@
     </div>
 
     <!-- Sual / test əlavə et bölməsi -->
-    @if (section == "new")
+    @* @if (section == "new")
     {
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-primary text-white">
@@ -210,7 +210,7 @@
                 <button class="btn btn-info w-100 text-white" @onclick="AddQuiz">Testi Əlavə Et</button>
             </div>
         </div>
-    }
+    } *@
 
     <!-- Mövcud dərslər bölməsi -->
     @if (section == "lessons")
