@@ -1,0 +1,113 @@
+﻿@using RiyaziyyatLab.Models
+
+@if (!Enabled)
+{
+    <div class="alert alert-info">
+        Kollokvium qrupları fənnə bağlıdır. Əvvəl yuxarıdan fənni seçin.
+    </div>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">Kollokvium sualları (@Items.Sum(g => g.Items.Count))</h5>
+        <button class="btn btn-success" @onclick="AddGroup">+ Yeni qrup</button>
+    </div>
+
+    @if (Items.Count == 0)
+    {
+        <div class="alert alert-info">
+            Bu fənndə hələ qrup yoxdur. "Yeni qrup" ilə məsələn "Kollokvium I" yaradın.
+        </div>
+    }
+
+    @for (var i = 0; i < Items.Count; i++)
+    {
+        var gi = i;
+        var g = Items[gi];
+
+        <div class="card shadow-sm mb-3" @key="g">
+            <div class="card-header d-flex justify-content-between align-items-center gap-2">
+                @if (g.Id == null)
+                {
+                    <input type="text" class="form-control" maxlength="200" placeholder="Məsələn: Kollokvium I"
+                           value="@g.Title" @oninput="e => SetGroupTitle(g, e.Value?.ToString())" />
+                    <button class="btn btn-sm btn-outline-danger text-nowrap" @onclick="() => RemoveGroup(gi)">Çıxar</button>
+                }
+                else
+                {
+                    <div>
+                        <strong>@g.Title</strong>
+                        <div class="small text-muted">Qrup bütün dərslər üçün ortaqdır, burada yalnız bu dərsin sualları görünür.</div>
+                    </div>
+                }
+            </div>
+            <div class="card-body">
+                @if (g.Items.Count == 0)
+                {
+                    <p class="text-muted">Bu qrupda bu dərsin sualı yoxdur.</p>
+                }
+
+                @for (var j = 0; j < g.Items.Count; j++)
+                {
+                    var ii = j;
+                    var it = g.Items[ii];
+
+                    <div class="border rounded p-3 mb-3" @key="it">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <strong>Sual @(ii + 1)</strong>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => RemoveItem(g, ii)">Sil</button>
+                        </div>
+                        <MathEditor Label="Sual" Rows="3" Value="@it.Title"
+                                    ValueChanged="@((string? v) => SetItemTitle(it, v))" />
+                    </div>
+                }
+
+                <button class="btn btn-sm btn-outline-primary" @onclick="() => AddItem(g)">+ Sual əlavə et</button>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public List<TheoryGroupInput> Items { get; set; } = new();
+    [Parameter] public bool Enabled { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private Task Touch() => OnChanged.InvokeAsync();
+
+    private async Task AddGroup()
+    {
+        Items.Add(new TheoryGroupInput());
+        await Touch();
+    }
+
+    private async Task RemoveGroup(int index)
+    {
+        Items.RemoveAt(index);
+        await Touch();
+    }
+
+    private async Task SetGroupTitle(TheoryGroupInput g, string? v)
+    {
+        g.Title = v ?? "";
+        await Touch();
+    }
+
+    private async Task AddItem(TheoryGroupInput g)
+    {
+        g.Items.Add(new TheoryItemInput());
+        await Touch();
+    }
+
+    private async Task RemoveItem(TheoryGroupInput g, int index)
+    {
+        g.Items.RemoveAt(index);
+        await Touch();
+    }
+
+    private async Task SetItemTitle(TheoryItemInput it, string? v)
+    {
+        it.Title = v ?? "";
+        await Touch();
+    }
+}

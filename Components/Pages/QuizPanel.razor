@@ -1,0 +1,129 @@
+﻿@using RiyaziyyatLab.Models
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">Testlər (@Items.Count)</h5>
+    <button class="btn btn-success" @onclick="Add">+ Test əlavə et</button>
+</div>
+
+@if (Items.Count == 0)
+{
+    <div class="alert alert-info">Bu dərs üçün hələ test əlavə edilməyib.</div>
+}
+
+@for (var i = 0; i < Items.Count; i++)
+{
+    var qi = i;
+    var q = Items[qi];
+
+    <div class="card shadow-sm mb-3" @key="q">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Test @(qi + 1)</strong>
+            <div>
+                <button class="btn btn-sm btn-outline-secondary" disabled="@(qi == 0)"
+                        @onclick="() => Move(qi, -1)">
+                    ↑
+                </button>
+                <button class="btn btn-sm btn-outline-secondary" disabled="@(qi == Items.Count - 1)"
+                        @onclick="() => Move(qi, 1)">
+                    ↓
+                </button>
+                <button class="btn btn-sm btn-outline-danger" @onclick="() => Remove(qi)">Sil</button>
+            </div>
+        </div>
+        <div class="card-body">
+            <MathEditor Label="Sual" Rows="3" Value="@q.Prompt"
+                        ValueChanged="@((string? v) => SetPrompt(q, v))" />
+
+            <label class="form-label">Variantlar (düzgün cavabı dairə ilə seçin)</label>
+            @for (var j = 0; j < q.Options.Count; j++)
+            {
+                var oi = j;
+                <div class="mb-2">
+                    <div class="input-group">
+                        <div class="input-group-text">
+                            <input class="form-check-input mt-0" type="radio" name="correct-@qi"
+                                   checked="@(q.Correct == oi)" @onchange="() => SetCorrect(q, oi)" />
+                        </div>
+                        <input type="text" class="form-control" maxlength="500"
+                               value="@q.Options[oi]" @oninput="e => SetOption(q, oi, e.Value?.ToString())" />
+                        <button class="btn btn-outline-danger" disabled="@(q.Options.Count <= 2)"
+                                @onclick="() => RemoveOption(q, oi)">
+                            ×
+                        </button>
+                    </div>
+                    @if (q.Options[oi].Contains('$'))
+                    {
+                        <div class="small text-muted ms-4 mt-1"><MathText Text="@q.Options[oi]" /></div>
+                    }
+                </div>
+            }
+            <div class="small text-muted mb-2">Variantda riyazi ifadə üçün $x^2$ yazın.</div>
+            <button class="btn btn-sm btn-outline-primary" disabled="@(q.Options.Count >= 8)"
+                    @onclick="() => AddOption(q)">
+                + Variant əlavə et
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public List<QuizInput> Items { get; set; } = new();
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private Task Touch() => OnChanged.InvokeAsync();
+
+    private async Task Add()
+    {
+        Items.Add(new QuizInput());
+        await Touch();
+    }
+
+    private async Task Remove(int index)
+    {
+        Items.RemoveAt(index);
+        await Touch();
+    }
+
+    private async Task Move(int index, int delta)
+    {
+        var target = index + delta;
+        if (target < 0 || target >= Items.Count) return;
+        (Items[index], Items[target]) = (Items[target], Items[index]);
+        await Touch();
+    }
+
+    private async Task SetPrompt(QuizInput q, string? v)
+    {
+        q.Prompt = v ?? "";
+        await Touch();
+    }
+
+    private async Task SetCorrect(QuizInput q, int index)
+    {
+        q.Correct = index;
+        await Touch();
+    }
+
+    private async Task SetOption(QuizInput q, int index, string? value)
+    {
+        if (index < 0 || index >= q.Options.Count) return;
+        q.Options[index] = value ?? string.Empty;
+        await Touch();
+    }
+
+    private async Task AddOption(QuizInput q)
+    {
+        if (q.Options.Count >= 8) return;
+        q.Options.Add(string.Empty);
+        await Touch();
+    }
+
+    private async Task RemoveOption(QuizInput q, int index)
+    {
+        if (q.Options.Count <= 2) return;
+        q.Options.RemoveAt(index);
+        if (q.Correct == index) q.Correct = 0;
+        else if (q.Correct > index) q.Correct--;
+        await Touch();
+    }
+}

@@ -1,0 +1,688 @@
+﻿@page "/admin/studio"
+@page "/admin/studio/{LessonId}"
+@using System.Net.Http.Headers
+@using System.Net.Http.Json
+@using System.IdentityModel.Tokens.Jwt
+@using System.Security.Claims
+@using RiyaziyyatLab.Models
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+@if (!ready)
+{
+    <p>Yoxlanılır...</p>
+}
+else if (!canUse)
+{
+    <div class="alert alert-danger">
+        Bu səhifə yalnız Admin və Müəllim üçündür. Əvvəl <a href="/admin">Admin panelə</a> daxil olun,
+        sonra <b>eyni tabda</b> bu səhifəyə qayıdın.
+    </div>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h3 class="mb-1">Dərs: @title</h3>
+            <a href="/admin">← Admin panelə qayıt</a>
+        </div>
+        <button class="btn btn-success" @onclick="Save" disabled="@(saving || loading)">
+            @(saving ? "Saxlanılır..." : "Yadda saxla")
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert @(isError ? "alert-danger" : "alert-success")">@message</div>
+    }
+
+    @if (loading)
+    {
+        <p>Yüklənir...</p>
+    }
+    else
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Fənnin adı</label>
+                    <select class="form-select" @bind="subjectId" @bind:after="OnSubjectChanged">
+                        <option value="0">Fənni seçin (məsələn: Diferensial tənliklər)</option>
+                        @foreach (var s in subjects)
+                        {
+                            <option value="@s.Id">@s.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Dərsin adı</label>
+                    <input type="text" class="form-control" maxlength="200" @bind="title" @bind:event="oninput"
+                           placeholder="Məsələn: Kvadrat tənliklər" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Mövzu</label>
+                    <input type="text" class="form-control" maxlength="200" @bind="topic"
+                           placeholder="Məsələn: Birinci tərtib tənliklər" />
+                </div>
+                <MathEditor Label="Təsvir (ixtiyari)" Rows="3" @bind-Value="description" />
+            </div>
+        </div>
+
+        <ul class="nav nav-tabs mb-3">
+            <li class="nav-item">
+                <button class="nav-link @(tab == "slides" ? "active" : "")" @onclick='() => tab = "slides"'>
+                    Slaydlar (@slides.Count)
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link @(tab == "exercises" ? "active" : "")" @onclick='() => tab = "exercises"'>
+                    Çalışmalar (@exercises.Count)
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link @(tab == "quizzes" ? "active" : "")" @onclick='() => tab = "quizzes"'>
+                    Testlər (@quizzes.Count)
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link @(tab == "pdfs" ? "active" : "")" @onclick='() => tab = "pdfs"'>
+                    PDF materiallar (@(materials.Count + pendingPdfs.Count))
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link @(tab == "theory" ? "active" : "")" @onclick='() => tab = "theory"'>
+                    Kollokvium (@theory.Sum(g => g.Items.Count))
+                </button>
+            </li>
+        </ul>
+
+        @if (tab == "slides")
+        {
+            <SlidesPanel Items="slides" Token="@token" OnChanged="() => slidesTouched = true" />
+        }
+        else if (tab == "exercises")
+        {
+            <ExercisesPanel Items="exercises" OnChanged="() => exercisesTouched = true" />
+        }
+        else if (tab == "quizzes")
+        {
+            <QuizPanel Items="quizzes" OnChanged="() => quizzesTouched = true" />
+        }
+        else if (tab == "pdfs")
+        {
+            <MaterialsPanel Existing="materials" Pending="pendingPdfs" IsAdmin="isAdmin"
+                            OnChanged="StateHasChanged" OnDelete="DeleteMaterial" />
+        }
+        else if (tab == "theory")
+        {
+            <TheoryPanel Items="theory" Enabled="@(subjectId != 0)" OnChanged="() => theoryTouched = true" />
+        }
+
+        <button class="btn btn-success w-100 mb-4" @onclick="Save" disabled="@saving">
+            @(saving ? "Saxlanılır..." : "Yadda saxla")
+        </button>
+    }
+}
+
+@code {
+    private const long MaxPdf = 15 * 1024 * 1024;
+
+    [Parameter] public string? LessonId { get; set; }
+
+    private bool ready;
+    private bool canUse;
+    private bool isAdmin;
+    private bool loading;
+    private bool saving;
+    private string? token;
+    private string? currentId;
+
+    private List<SubjectListItem> subjects = new();
+
+    private int subjectId;
+    private int loadedSubjectId;
+    private string title = "";
+    private string topic = "";
+    private string description = "";
+
+    private List<ExerciseInput> exercises = new();
+    private bool exercisesTouched;
+
+    private List<SlideInput> slides = new();
+    private bool slidesTouched;
+
+    private List<QuizInput> quizzes = new();
+    private bool quizzesTouched;
+
+    private List<TheoryGroupInput> theory = new();
+    private bool theoryTouched;
+
+    private List<MaterialListItem> materials = new();
+    private List<PendingPdf> pendingPdfs = new();
+
+    private string tab = "slides";
+    private string message = "";
+    private bool isError;
+
+    private class IdResult
+    {
+        public string Id { get; set; } = "";
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        token = await JS.InvokeAsync<string?>("sessionStorage.getItem", "authToken");
+        var role = GetRole(token);
+        isAdmin = role == "Admin";
+        canUse = role == "Admin" || role == "Teacher";
+        ready = true;
+
+        if (canUse)
+        {
+            await LoadSubjects();
+
+            if (!string.IsNullOrEmpty(LessonId))
+            {
+                loading = true;
+                StateHasChanged();
+                await LoadLesson(LessonId);
+                loading = false;
+            }
+        }
+
+        StateHasChanged();
+    }
+
+    private static string? GetRole(string? t)
+    {
+        if (string.IsNullOrEmpty(t)) return null;
+
+        try
+        {
+            var jwt = new JwtSecurityTokenHandler().ReadJwtToken(t);
+            if (jwt.ValidTo < DateTime.UtcNow) return null;
+
+            return jwt.Claims.FirstOrDefault(c => c.Type == "role" || c.Type == ClaimTypes.Role)?.Value;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private HttpRequestMessage Authed(HttpMethod method, string url, object? body = null)
+    {
+        var request = new HttpRequestMessage(method, url);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (body is not null) request.Content = JsonContent.Create(body);
+        return request;
+    }
+
+    private static async Task<string> ErrorText(HttpResponseMessage r, string fallback)
+    {
+        var t = await r.Content.ReadAsStringAsync();
+        return string.IsNullOrWhiteSpace(t) || t.TrimStart().StartsWith("{") ? fallback : t.Trim('"');
+    }
+
+    private async Task OnSubjectChanged()
+    {
+        theoryTouched = false;
+
+        if (subjectId == 0)
+        {
+            theory = new();
+            return;
+        }
+
+        // Dərs öz fənnindədirsə, onun real sualları yüklənir
+        if (currentId != null && subjectId == loadedSubjectId)
+        {
+            await LoadTheoryForLesson(currentId);
+            return;
+        }
+
+        // Yeni dərs və ya fənni dəyişmiş dərs: fənnin qrupları, sualsız
+        try
+        {
+            using var request = Authed(HttpMethod.Get, $"api/Admin/studio/subjects/{subjectId}/theory-groups");
+            var response = await Http.SendAsync(request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var deck = await response.Content.ReadFromJsonAsync<TheoryDeckData>();
+                theory = deck?.Groups ?? new();
+            }
+            else
+            {
+                theory = new();
+                Fail("Kollokvium qrupları yüklənmədi.");
+            }
+        }
+        catch
+        {
+            theory = new();
+            Fail("Serverə qoşulmaq mümkün olmadı.");
+        }
+    }
+
+    private async Task LoadTheoryForLesson(string id)
+    {
+        try
+        {
+            using var request = Authed(HttpMethod.Get, $"api/Admin/studio/lessons/{Uri.EscapeDataString(id)}/theory");
+            var response = await Http.SendAsync(request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var deck = await response.Content.ReadFromJsonAsync<TheoryDeckData>();
+                theory = deck?.Groups ?? new();
+                theoryTouched = false;
+            }
+            else
+            {
+                Fail("Kollokvium sualları yüklənmədi.");
+            }
+        }
+        catch
+        {
+            Fail("Serverə qoşulmaq mümkün olmadı.");
+        }
+    }
+
+    private async Task LoadSubjects()
+    {
+        try
+        {
+            using var request = Authed(HttpMethod.Get, "api/Admin/subjects");
+            var response = await Http.SendAsync(request);
+            subjects = response.IsSuccessStatusCode
+                ? await response.Content.ReadFromJsonAsync<List<SubjectListItem>>() ?? new()
+                : new();
+
+            if (!response.IsSuccessStatusCode) Fail("Fənlər yüklənmədi.");
+        }
+        catch
+        {
+            Fail("Serverə qoşulmaq mümkün olmadı.");
+        }
+    }
+
+    private async Task LoadMaterials(string id)
+    {
+        try
+        {
+            using var request = Authed(HttpMethod.Get, "api/Admin/materials");
+            var response = await Http.SendAsync(request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var all = await response.Content.ReadFromJsonAsync<List<MaterialListItem>>() ?? new();
+                materials = all.Where(m => m.LessonId == id).ToList();
+            }
+            else
+            {
+                Fail("PDF materiallar yüklənmədi.");
+            }
+        }
+        catch
+        {
+            Fail("Serverə qoşulmaq mümkün olmadı.");
+        }
+    }
+
+    private async Task LoadLesson(string id)
+    {
+        try
+        {
+            var escaped = Uri.EscapeDataString(id);
+
+            using var request = Authed(HttpMethod.Get, $"api/Admin/lesson-editor/{escaped}");
+            var response = await Http.SendAsync(request);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                Fail("Dərs tapılmadı.");
+                return;
+            }
+
+            var data = await response.Content.ReadFromJsonAsync<LessonEditorData>();
+            if (data is null) return;
+
+            currentId = data.Id;
+            subjectId = data.SubjectId;
+            loadedSubjectId = data.SubjectId;
+            title = data.Title;
+            topic = data.Topic;
+            description = data.Description;
+            exercises = data.Exercises;
+            exercisesTouched = false;
+
+            using var slideRequest = Authed(HttpMethod.Get, $"api/Admin/slides/{escaped}");
+            var slideResponse = await Http.SendAsync(slideRequest);
+
+            if (slideResponse.IsSuccessStatusCode)
+            {
+                var deck = await slideResponse.Content.ReadFromJsonAsync<SlideDeckData>();
+                slides = deck?.Slides ?? new();
+                slidesTouched = false;
+            }
+            else
+            {
+                Fail("Slaydlar yüklənmədi.");
+            }
+
+            using var quizRequest = Authed(HttpMethod.Get, $"api/Admin/quiz-editor/{escaped}");
+            var quizResponse = await Http.SendAsync(quizRequest);
+
+            if (quizResponse.IsSuccessStatusCode)
+            {
+                var deck = await quizResponse.Content.ReadFromJsonAsync<QuizDeckData>();
+                quizzes = deck?.Quizzes ?? new();
+                quizzesTouched = false;
+            }
+            else
+            {
+                Fail("Testlər yüklənmədi.");
+            }
+
+            await LoadTheoryForLesson(id);
+            await LoadMaterials(id);
+        }
+        catch
+        {
+            Fail("Serverə qoşulmaq mümkün olmadı.");
+        }
+    }
+
+    private async Task DeleteMaterial(MaterialListItem m)
+    {
+        var sure = await JS.InvokeAsync<bool>("confirm", $"\"{m.Title}\" silinsin? PDF faylı da silinəcək.");
+        if (!sure) return;
+
+        try
+        {
+            using var request = Authed(HttpMethod.Delete, $"api/Admin/materials/{Uri.EscapeDataString(m.Id)}");
+            var response = await Http.SendAsync(request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                message = "PDF silindi.";
+                isError = false;
+                if (currentId != null) await LoadMaterials(currentId);
+            }
+            else if (response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+            {
+                Fail("Silmək üçün Admin icazəsi lazımdır.");
+            }
+            else
+            {
+                Fail("Silmə zamanı xəta baş verdi.");
+            }
+        }
+        catch
+        {
+            Fail("Serverə qoşulmaq mümkün olmadı.");
+        }
+    }
+
+    private async Task Save()
+    {
+        message = "";
+
+        if (subjectId == 0) { Fail("Fənni seçin."); return; }
+        if (string.IsNullOrWhiteSpace(title)) { Fail("Dərsin adını yazın."); return; }
+        if (string.IsNullOrWhiteSpace(topic)) { Fail("Mövzunun adını yazın."); return; }
+
+        // Heç nə saxlanmazdan əvvəl toxunulmuş tabları yoxlayırıq
+        if (slidesTouched)
+        {
+            for (var i = 0; i < slides.Count; i++)
+            {
+                var s = slides[i];
+                if (string.IsNullOrWhiteSpace(s.Title) && string.IsNullOrWhiteSpace(s.Content) && string.IsNullOrEmpty(s.ImageUrl))
+                {
+                    tab = "slides";
+                    Fail($"{i + 1}-ci slayd boşdur. Heç nə saxlanılmadı.");
+                    return;
+                }
+            }
+        }
+
+        if (exercisesTouched)
+        {
+            for (var i = 0; i < exercises.Count; i++)
+            {
+                if (string.IsNullOrWhiteSpace(exercises[i].Content))
+                {
+                    tab = "exercises";
+                    Fail($"{i + 1}-ci çalışmanın mətni boşdur. Heç nə saxlanılmadı.");
+                    return;
+                }
+            }
+        }
+
+        if (quizzesTouched)
+        {
+            for (var i = 0; i < quizzes.Count; i++)
+            {
+                var q = quizzes[i];
+                string? problem = null;
+
+                if (string.IsNullOrWhiteSpace(q.Prompt)) problem = $"{i + 1}-ci testin sualı boşdur.";
+                else if (q.Options.Count < 2) problem = $"{i + 1}-ci testdə ən azı 2 variant olmalıdır.";
+                else if (q.Options.Any(string.IsNullOrWhiteSpace)) problem = $"{i + 1}-ci testdə boş variant var.";
+                else if (q.Correct < 0 || q.Correct >= q.Options.Count) problem = $"{i + 1}-ci testdə düzgün cavab seçilməyib.";
+
+                if (problem != null)
+                {
+                    tab = "quizzes";
+                    Fail(problem + " Heç nə saxlanılmadı.");
+                    return;
+                }
+            }
+        }
+
+        if (theoryTouched)
+        {
+            for (var gi = 0; gi < theory.Count; gi++)
+            {
+                var g = theory[gi];
+                if (g.Id == null && string.IsNullOrWhiteSpace(g.Title))
+                {
+                    tab = "theory";
+                    Fail("Yeni qrupun adını yazın. Heç nə saxlanılmadı.");
+                    return;
+                }
+
+                for (var ii = 0; ii < g.Items.Count; ii++)
+                {
+                    if (string.IsNullOrWhiteSpace(g.Items[ii].Title))
+                    {
+                        tab = "theory";
+                        Fail($"\"{g.Title}\" qrupunun {ii + 1}-ci sualı boşdur. Heç nə saxlanılmadı.");
+                        return;
+                    }
+                }
+            }
+        }
+
+        saving = true;
+
+        try
+        {
+            var info = new LessonInfoRequest
+            {
+                SubjectId = subjectId,
+                Title = title,
+                Topic = topic,
+                Description = description
+            };
+
+            // 1. Dərsin məlumatı
+            var isNew = currentId == null;
+            using (var request = isNew
+                ? Authed(HttpMethod.Post, "api/Admin/studio/lessons", info)
+                : Authed(HttpMethod.Put, $"api/Admin/studio/lessons/{Uri.EscapeDataString(currentId!)}", info))
+            {
+                var response = await Http.SendAsync(request);
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    Fail(await ErrorText(response, "Dərsi saxlamaq mümkün olmadı."));
+                    return;
+                }
+
+                if (isNew)
+                {
+                    var result = await response.Content.ReadFromJsonAsync<IdResult>();
+                    currentId = result?.Id;
+                }
+            }
+
+            if (string.IsNullOrEmpty(currentId))
+            {
+                Fail("Dərs yaradıldı, amma ID alınmadı. Səhifəni yeniləyin.");
+                return;
+            }
+
+            var escaped = Uri.EscapeDataString(currentId);
+            var saved = new List<string> { "dərs" };
+
+            // 2. Slaydlar
+            if (slidesTouched)
+            {
+                using var request = Authed(HttpMethod.Put, $"api/Admin/slides/{escaped}",
+                    new SlideDeckRequest { Topic = topic, Slides = slides });
+                var response = await Http.SendAsync(request);
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    Fail("Saxlanıldı: " + string.Join(", ", saved) + ". Slaydlar saxlanılmadı: "
+                        + await ErrorText(response, "xəta baş verdi."));
+                    return;
+                }
+
+                saved.Add("slaydlar");
+            }
+
+            // 3. Çalışmalar
+            if (exercisesTouched)
+            {
+                using var request = Authed(HttpMethod.Put, $"api/Admin/studio/lessons/{escaped}/exercises",
+                    new ExercisesRequest { Exercises = exercises });
+                var response = await Http.SendAsync(request);
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    Fail("Saxlanıldı: " + string.Join(", ", saved) + ". Çalışmalar saxlanılmadı: "
+                        + await ErrorText(response, "xəta baş verdi."));
+                    return;
+                }
+
+                saved.Add("çalışmalar");
+            }
+
+            // 4. Testlər
+            if (quizzesTouched)
+            {
+                using var request = Authed(HttpMethod.Put, $"api/Admin/quiz-editor/{escaped}",
+                    new QuizDeckRequest { Quizzes = quizzes });
+                var response = await Http.SendAsync(request);
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    Fail("Saxlanıldı: " + string.Join(", ", saved) + ". Testlər saxlanılmadı: "
+                        + await ErrorText(response, "xəta baş verdi."));
+                    return;
+                }
+
+                saved.Add("testlər");
+            }
+
+            // 5. Kollokvium
+            if (theoryTouched)
+            {
+                using var request = Authed(HttpMethod.Put, $"api/Admin/studio/lessons/{escaped}/theory",
+                    new TheoryDeckRequest { Groups = theory });
+                var response = await Http.SendAsync(request);
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    Fail("Saxlanıldı: " + string.Join(", ", saved) + ". Kollokvium saxlanılmadı: "
+                        + await ErrorText(response, "xəta baş verdi."));
+                    return;
+                }
+
+                saved.Add("kollokvium");
+            }
+
+            // 6. PDF materiallar (siyahıda gözləyənlər)
+            if (pendingPdfs.Count > 0)
+            {
+                var uploaded = 0;
+
+                foreach (var p in pendingPdfs.ToList())
+                {
+                    try
+                    {
+                        using var content = new MultipartFormDataContent();
+                        await using var stream = p.File.OpenReadStream(MaxPdf);
+                        content.Add(new StreamContent(stream), "file", "upload.pdf");
+                        content.Add(new StringContent(p.Title), "title");
+                        content.Add(new StringContent(subjectId.ToString()), "subjectId");
+                        content.Add(new StringContent(p.Description ?? ""), "description");
+                        content.Add(new StringContent(currentId), "lessonId");
+
+                        using var request = Authed(HttpMethod.Post, "api/Admin/materials");
+                        request.Content = content;
+                        var response = await Http.SendAsync(request);
+
+                        if (!response.IsSuccessStatusCode)
+                        {
+                            await LoadMaterials(currentId);
+                            Fail("Saxlanıldı: " + string.Join(", ", saved)
+                                + (uploaded > 0 ? $", {uploaded} PDF" : "")
+                                + $". \"{p.Title}\" PDF-i yüklənmədi: "
+                                + await ErrorText(response, "xəta baş verdi."));
+                            return;
+                        }
+
+                        pendingPdfs.Remove(p);
+                        uploaded++;
+                    }
+                    catch
+                    {
+                        await LoadMaterials(currentId);
+                        Fail($"\"{p.Title}\" PDF-i yüklənmədi. Faylı yenidən seçib əlavə edin.");
+                        pendingPdfs.Remove(p);
+                        return;
+                    }
+                }
+
+                saved.Add($"PDF materiallar ({uploaded})");
+            }
+
+            // Yenidən yükləyirik ki, yeni elementlərin ID-ləri gəlsin
+            await LoadLesson(currentId);
+
+            message = "Yadda saxlanıldı: " + string.Join(", ", saved) + ".";
+            isError = false;
+        }
+        catch
+        {
+            Fail("Yadda saxlamaq mümkün olmadı.");
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private void Fail(string text)
+    {
+        message = text;
+        isError = true;
+    }
+}

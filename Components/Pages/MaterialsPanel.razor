@@ -1,0 +1,135 @@
+﻿@using Microsoft.AspNetCore.Components.Forms
+@using RiyaziyyatLab.Models
+
+<div class="row">
+    <div class="col-lg-5 mb-3">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">PDF əlavə et</h5>
+            </div>
+            <div class="card-body">
+                @if (!string.IsNullOrEmpty(error))
+                {
+                    <div class="alert alert-danger">@error</div>
+                }
+                <div class="mb-3">
+                    <label class="form-label">Mövzunun adı</label>
+                    <input type="text" class="form-control" maxlength="200" @bind="newTitle" @bind:event="oninput" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Təsvir (ixtiyari)</label>
+                    <input type="text" class="form-control" maxlength="500" @bind="newDescription" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">PDF faylı (ən çox 15 MB)</label>
+                    <InputFile @key="inputKey" class="form-control" OnChange="OnFileSelected"
+                               accept=".pdf,application/pdf" />
+                </div>
+                <button class="btn btn-outline-primary w-100" @onclick="AddPending">Siyahıya əlavə et</button>
+                <div class="form-text">PDF "Yadda saxla" basanda yüklənəcək.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7 mb-3">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <strong>PDF materiallar (@(Existing.Count + Pending.Count))</strong>
+            </div>
+            <ul class="list-group list-group-flush">
+                @if (Existing.Count == 0 && Pending.Count == 0)
+                {
+                    <li class="list-group-item text-muted">Bu dərs üçün hələ PDF yoxdur.</li>
+                }
+
+                @foreach (var p in Pending)
+                {
+                    var pdf = p;
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <div>@pdf.Title</div>
+                            <div class="small text-muted">@pdf.File.Name (@(pdf.File.Size / 1024) KB)</div>
+                        </div>
+                        <div>
+                            <span class="badge bg-warning text-dark me-2">Saxlayanda yüklənəcək</span>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => RemovePending(pdf)">Çıxar</button>
+                        </div>
+                    </li>
+                }
+
+                @foreach (var m in Existing)
+                {
+                    var mat = m;
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <div>@mat.Title</div>
+                            @if (!string.IsNullOrWhiteSpace(mat.Description))
+                            {
+                                <div class="small text-muted">@mat.Description</div>
+                            }
+                        </div>
+                        <div>
+                            <a class="btn btn-sm btn-outline-primary" href="/@mat.Url.TrimStart('/')"
+                               target="_blank" rel="noopener">Aç</a>
+                            @if (IsAdmin)
+                            {
+                                <button class="btn btn-sm btn-outline-danger ms-1" @onclick="() => OnDelete.InvokeAsync(mat)">Sil</button>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>
+
+@code {
+    private const long MaxSize = 15 * 1024 * 1024;
+
+    [Parameter] public List<MaterialListItem> Existing { get; set; } = new();
+    [Parameter] public List<PendingPdf> Pending { get; set; } = new();
+    [Parameter] public bool IsAdmin { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+    [Parameter] public EventCallback<MaterialListItem> OnDelete { get; set; }
+
+    private string newTitle = "";
+    private string newDescription = "";
+    private IBrowserFile? newFile;
+    private int inputKey;
+    private string error = "";
+
+    private void OnFileSelected(InputFileChangeEventArgs e)
+    {
+        newFile = e.File;
+        error = "";
+    }
+
+    private async Task AddPending()
+    {
+        error = "";
+
+        if (string.IsNullOrWhiteSpace(newTitle)) { error = "Mövzunun adını yazın."; return; }
+        if (newFile is null) { error = "PDF faylı seçin."; return; }
+        if (!newFile.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) { error = "Yalnız PDF faylı seçilə bilər."; return; }
+        if (newFile.Size > MaxSize) { error = "Fayl 15 MB-dan böyük ola bilməz."; return; }
+
+        Pending.Add(new PendingPdf
+        {
+            Title = newTitle.Trim(),
+            Description = newDescription.Trim(),
+            File = newFile
+        });
+
+        newTitle = "";
+        newDescription = "";
+        newFile = null;
+        inputKey++;
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task RemovePending(PendingPdf p)
+    {
+        Pending.Remove(p);
+        await OnChanged.InvokeAsync();
+    }
+}

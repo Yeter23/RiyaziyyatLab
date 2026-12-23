@@ -478,6 +478,276 @@ public class AdminController : ControllerBase
         return Ok(new { message = "Test silindi." });
 
     }
+    // === DƏRS STUDİYASI ===
+
+    [HttpPost("studio/lessons")]
+    public async Task<IActionResult> CreateStudioLesson([FromBody] LessonInfoRequest req)
+    {
+        var error = ValidateLessonInfo(req);
+        if (error != null) return BadRequest(error);
+
+        using var db = await _dbFactory.CreateDbContextAsync();
+
+        var subject = await db.Subjects.AsNoTracking().FirstOrDefaultAsync(s => s.Id == req.SubjectId);
+        if (subject == null) return BadRequest("Fənn seçilməyib və ya mövcud deyil.");
+
+        var lesson = new Lesson
+        {
+            Id = "d-" + Guid.NewGuid().ToString("N")[..8],
+            Title = req.Title,
+            Topic = req.Topic,
+            Description = req.Description,
+            Category = subject.Name,
+            SubjectId = subject.Id,
+            SortOrder = (await db.Lessons.MaxAsync(l => (int?)l.SortOrder) ?? -1) + 1
+        };
+
+        db.Lessons.Add(lesson);
+        await db.SaveChangesAsync();
+        return Ok(new { message = "Dərs yadda saxlanıldı.", id = lesson.Id });
+    }
+
+    [HttpPut("studio/lessons/{id}")]
+    public async Task<IActionResult> UpdateStudioLesson(string id, [FromBody] LessonInfoRequest req)
+    {
+        var error = ValidateLessonInfo(req);
+        if (error != null) return BadRequest(error);
+
+        using var db = await _dbFactory.CreateDbContextAsync();
+
+        var lesson = await db.Lessons.FindAsync(id);
+        if (lesson == null) return NotFound("Dərs tapılmadı.");
+
+        var subject = await db.Subjects.AsNoTracking().FirstOrDefaultAsync(s => s.Id == req.SubjectId);
+        if (subject == null) return BadRequest("Fənn seçilməyib və ya mövcud deyil.");
+
+        var subjectChanged = lesson.SubjectId != subject.Id;
+
+        lesson.Title = req.Title;
+        lesson.Topic = req.Topic;
+        lesson.Description = req.Description;
+        lesson.SubjectId = subject.Id;
+        if (subjectChanged) lesson.Category = subject.Name;
+
+        await db.SaveChangesAsync();
+
+        // Fənn dəyişibsə, dərsə bağlı məzmun da yeni fənnə keçir
+        if (subjectChanged)
+        {
+            int? sid = subject.Id;
+            await db.Exercises.Where(e => e.LessonId == id)
+                .ExecuteUpdateAsync(s => s.SetProperty(e => e.SubjectId, sid));
+            await db.QuizQuestions.Where(q => q.LessonId == id)
+                .ExecuteUpdateAsync(s => s.SetProperty(q => q.SubjectId, sid));
+            await db.Materials.Where(m => m.LessonId == id)
+                .ExecuteUpdateAsync(s => s.SetProperty(m => m.SubjectId, sid));
+        }
+
+        return Ok(new { message = "Dərs yeniləndi.", id });
+    }
+
+    // Yalnız çalışmaları saxlayır, dərsin başqa məzmununa toxunmur
+    [HttpPut("studio/lessons/{id}/exercises")]
+    public async Task<IActionResult> SaveStudioExercises(string id, [FromBody] ExercisesRequest req)
+    {
+        var error = ValidateExerciseList(req);
+        if (error != null) return BadRequest(error);
+
+        using var db = await _dbFactory.CreateDbContextAsync();
+
+        var lesson = await db.Lessons.AsNoTracking().FirstOrDefaultAsync(l => l.Id == id);
+        if (lesson == null) return NotFound("Dərs tapılmadı.");
+        if (lesson.SubjectId == null) return BadRequest("Dərs hələ fənnə bağlı deyil.");
+
+        var existing = await db.Exercises.Where(e => e.LessonId == id).ToListAsync();
+        var existingIds = existing.Select(e => e.Id).ToHashSet();
+
+        if (req.Exercises.Any(x => x.Id != null && !existingIds.Contains(x.Id.Value)))
+            return BadRequest("Çalışmalardan biri bu dərsə aid deyil.");
+
+        var keep = req.Exercises.Where(x => x.Id != null).Select(x => x.Id!.Value).ToHashSet();
+        db.Exercises.RemoveRange(existing.Where(e => !keep.Contains(e.Id)));
+
+        for (var i = 0; i < req.Exercises.Count; i++)
+        {
+            var x = req.Exercises[i];
+            if (x.Id != null)
+            {
+                ApplyExercise(existing.First(e => e.Id == x.Id.Value), x, i, lesson.SubjectId.Value, id);
+            }
+            else
+            {
+                var e = new Exercise();
+                ApplyExercise(e, x, i, lesson.SubjectId.Value, id);
+                db.Exercises.Add(e);
+            }
+        }
+
+        await db.SaveChangesAsync();
+        return Ok(new { message = "Çalışmalar yadda saxlanıldı.", id });
+    }
+
+    private static string? ValidateLessonInfo(LessonInfoRequest req)
+    {
+        req.Title = req.Title?.Trim() ?? "";
+        req.Topic = req.Topic?.Trim() ?? "";
+        req.Description = req.Description?.Trim() ?? "";
+
+        if (req.SubjectId == 0) return "Fənni seçin.";
+        if (req.Title.Length == 0 || req.Title.Length > 200)
+            return "Dərsin adı 1-200 simvol olmalıdır.";
+        if (req.Topic.Length == 0 || req.Topic.Length > 200)
+            return "Mövzunun adı 1-200 simvol olmalıdır.";
+        if (req.Description.Length > 2000)
+            return "Təsvir 2000 simvoldan uzun ola bilməz.";
+        return null;
+    }
+
+    private static string? ValidateExerciseList(ExercisesRequest req)
+    {
+        req.Exercises ??= new();
+        if (req.Exercises.Count > 100)
+            return "Bir dərsə ən çox 100 çalışma əlavə etmək olar.";
+
+        for (var i = 0; i < req.Exercises.Count; i++)
+        {
+            var x = req.Exercises[i];
+            x.Title = x.Title?.Trim() ?? "";
+            x.Content = x.Content?.Trim() ?? "";
+            x.CorrectAnswer = x.CorrectAnswer?.Trim() ?? "";
+            x.Solution = x.Solution?.Trim() ?? "";
+
+            var n = i + 1;
+            if (x.Content.Length == 0) return $"{n}-ci çalışmanın mətni boşdur.";
+            if (x.Title.Length > 200) return $"{n}-ci çalışmanın başlığı çox uzundur.";
+            if (x.Content.Length > 5000) return $"{n}-ci çalışmanın mətni çox uzundur.";
+            if (x.CorrectAnswer.Length > 1000) return $"{n}-ci çalışmanın cavabı çox uzundur.";
+            if (x.Solution.Length > 5000) return $"{n}-ci çalışmanın həlli çox uzundur.";
+        }
+
+        return null;
+    }
+    // === STUDİYA: KOLLOKVİUM (yalnız bu dərsin sualları) ===
+    // Fənnin qrupları, sualsız (yeni dərs və ya fənni dəyişmiş dərs üçün)
+
+    [HttpGet("studio/subjects/{subjectId:int}/theory-groups")]
+    public async Task<IActionResult> GetSubjectTheoryGroups(int subjectId)
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        if (!await db.Subjects.AnyAsync(s => s.Id == subjectId))
+            return NotFound("Fənn tapılmadı.");
+
+        var groups = await db.TheoryGroups
+            .AsNoTracking()
+            .Where(g => g.SubjectId == subjectId)
+            .OrderBy(g => g.Id)
+            .Select(g => new TheoryGroupInput { Id = g.Id, Title = g.Title })
+            .ToListAsync();
+
+        return Ok(new TheoryDeckData { SubjectId = subjectId, Groups = groups });
+    }
+
+    [HttpGet("studio/lessons/{id}/theory")]
+
+    public async Task<IActionResult> GetStudioTheory(string id)
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        var lesson = await db.Lessons.AsNoTracking().FirstOrDefaultAsync(l => l.Id == id);
+        if (lesson == null) return NotFound("Dərs tapılmadı.");
+        if (lesson.SubjectId == null) return Ok(new TheoryDeckData());
+
+        var groups = await db.TheoryGroups
+            .AsNoTracking()
+            .Include(g => g.Items)
+            .Where(g => g.SubjectId == lesson.SubjectId)
+            .OrderBy(g => g.Id)
+            .ToListAsync();
+
+        return Ok(new TheoryDeckData
+        {
+            SubjectId = lesson.SubjectId.Value,
+            Groups = groups.Select(g => new TheoryGroupInput
+            {
+                Id = g.Id,
+                Title = g.Title,
+                Items = g.Items
+                    .Where(i => i.LessonId == id)
+                    .OrderBy(i => i.Id)
+                    .Select(i => new TheoryItemInput { Id = i.Id, Title = i.Title, LessonId = id })
+                    .ToList()
+            }).ToList()
+        });
+    }
+
+    [HttpPut("studio/lessons/{id}/theory")]
+    public async Task<IActionResult> SaveStudioTheory(string id, [FromBody] TheoryDeckRequest req)
+    {
+        req.Groups ??= new();
+        foreach (var g in req.Groups)
+        {
+            g.Items ??= new();
+            foreach (var it in g.Items) it.LessonId = id;
+        }
+
+        var error = ValidateTheory(req);
+        if (error != null) return BadRequest(error);
+
+        using var db = await _dbFactory.CreateDbContextAsync();
+
+        var lesson = await db.Lessons.AsNoTracking().FirstOrDefaultAsync(l => l.Id == id);
+        if (lesson == null) return NotFound("Dərs tapılmadı.");
+        if (lesson.SubjectId == null) return BadRequest("Dərs hələ fənnə bağlı deyil.");
+
+        var existing = await db.TheoryGroups
+            .Include(g => g.Items)
+            .Where(g => g.SubjectId == lesson.SubjectId)
+            .ToListAsync();
+        var groupById = existing.ToDictionary(g => g.Id);
+
+        // Əvvəl hamısını yoxlayırıq
+        for (var gi = 0; gi < req.Groups.Count; gi++)
+        {
+            var gx = req.Groups[gi];
+            if (gx.Id == null) continue;
+
+            if (!groupById.TryGetValue(gx.Id.Value, out var g))
+                return BadRequest($"{gi + 1}-ci qrup bu fənnə aid deyil.");
+
+            var ownIds = g.Items.Where(i => i.LessonId == id).Select(i => i.Id).ToHashSet();
+            if (gx.Items.Any(x => x.Id != null && !ownIds.Contains(x.Id.Value)))
+                return BadRequest($"{gi + 1}-ci qrupdakı suallardan biri bu dərsə aid deyil.");
+        }
+
+        foreach (var gx in req.Groups)
+        {
+            TheoryGroup g;
+            if (gx.Id != null)
+            {
+                g = groupById[gx.Id.Value];
+            }
+            else
+            {
+                g = new TheoryGroup { SubjectId = lesson.SubjectId, Title = gx.Title };
+                db.TheoryGroups.Add(g);
+            }
+
+            // Yalnız bu dərsin sualları dəyişir, qrupun adı və başqa dərslərin sualları qalır
+            var keep = gx.Items.Where(x => x.Id != null).Select(x => x.Id!.Value).ToHashSet();
+            db.TheoryItems.RemoveRange(
+                g.Items.Where(i => i.LessonId == id && !keep.Contains(i.Id)).ToList());
+
+            foreach (var x in gx.Items)
+            {
+                if (x.Id != null)
+                    g.Items.First(i => i.Id == x.Id.Value).Title = x.Title;
+                else
+                    g.Items.Add(new TheoryItem { Title = x.Title, LessonId = id });
+            }
+        }
+
+        await db.SaveChangesAsync();
+        return Ok(new { message = "Kollokvium sualları yadda saxlanıldı.", id });
+    }
     // === KOLLOKVİUM REDAKTORU ===
 
     [HttpGet("theory-editor/{subjectId:int}")]

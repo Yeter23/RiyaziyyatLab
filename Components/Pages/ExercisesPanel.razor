@@ -1,0 +1,79 @@
+﻿@using RiyaziyyatLab.Models
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">Çalışmalar (@Items.Count)</h5>
+    <button class="btn btn-success" @onclick="Add">+ Çalışma əlavə et</button>
+</div>
+
+@if (Items.Count == 0)
+{
+    <div class="alert alert-info">Hələ çalışma əlavə edilməyib.</div>
+}
+
+@for (var i = 0; i < Items.Count; i++)
+{
+    var index = i;
+    var ex = Items[index];
+
+    <div class="card shadow-sm mb-3" @key="ex">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Çalışma @(index + 1)</strong>
+            <div>
+                <button class="btn btn-sm btn-outline-secondary" disabled="@(index == 0)"
+                        @onclick="() => Move(index, -1)">
+                    ↑
+                </button>
+                <button class="btn btn-sm btn-outline-secondary" disabled="@(index == Items.Count - 1)"
+                        @onclick="() => Move(index, 1)">
+                    ↓
+                </button>
+                <button class="btn btn-sm btn-outline-danger" @onclick="() => Remove(index)">Sil</button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label">Başlıq (ixtiyari)</label>
+                <input type="text" class="form-control" maxlength="200" value="@ex.Title"
+                       @oninput="e => SetTitle(ex, e.Value?.ToString())" />
+            </div>
+            <MathEditor Label="Çalışmanın mətni" Rows="4" Value="@ex.Content"
+                        ValueChanged="@((string? v) => SetContent(ex, v))" />
+            <MathEditor Label="Cavab (ixtiyari)" Rows="2" Value="@ex.CorrectAnswer"
+                        ValueChanged="@((string? v) => SetAnswer(ex, v))" />
+            <MathEditor Label="Həll (ixtiyari)" Rows="4" Value="@ex.Solution"
+                        ValueChanged="@((string? v) => SetSolution(ex, v))" />
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public List<ExerciseInput> Items { get; set; } = new();
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private Task Touch() => OnChanged.InvokeAsync();
+
+    private async Task Add()
+    {
+        Items.Add(new ExerciseInput());
+        await Touch();
+    }
+
+    private async Task Remove(int index)
+    {
+        Items.RemoveAt(index);
+        await Touch();
+    }
+
+    private async Task Move(int index, int delta)
+    {
+        var target = index + delta;
+        if (target < 0 || target >= Items.Count) return;
+        (Items[index], Items[target]) = (Items[target], Items[index]);
+        await Touch();
+    }
+
+    private async Task SetTitle(ExerciseInput ex, string? v) { ex.Title = v ?? ""; await Touch(); }
+    private async Task SetContent(ExerciseInput ex, string? v) { ex.Content = v ?? ""; await Touch(); }
+    private async Task SetAnswer(ExerciseInput ex, string? v) { ex.CorrectAnswer = v ?? ""; await Touch(); }
+    private async Task SetSolution(ExerciseInput ex, string? v) { ex.Solution = v ?? ""; await Touch(); }
+}
