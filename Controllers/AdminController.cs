@@ -478,6 +478,116 @@ public class AdminController : ControllerBase
         return Ok(new { message = "Test silindi." });
 
     }
+    // === TEST REDAKTORU ===
+
+    [HttpGet("quiz-editor/{lessonId}")]
+    public async Task<IActionResult> GetQuizEditor(string lessonId)
+    {
+        using var db = await _dbFactory.CreateDbContextAsync();
+        var lesson = await db.Lessons.AsNoTracking().FirstOrDefaultAsync(l => l.Id == lessonId);
+        if (lesson == null) return NotFound("Dərs tapılmadı.");
+
+        var quizzes = await db.QuizQuestions
+            .AsNoTracking()
+            .Where(q => q.LessonId == lessonId)
+            .OrderBy(q => q.SortOrder)
+            .Select(q => new QuizInput
+            {
+                Id = q.Id,
+                Prompt = q.Prompt,
+                Options = q.Options,
+                Correct = q.Correct
+            })
+            .ToListAsync();
+
+        return Ok(new QuizDeckData
+        {
+            LessonId = lesson.Id,
+            LessonTitle = lesson.Title,
+            SubjectId = lesson.SubjectId ?? 0,
+            Quizzes = quizzes
+        });
+    }
+
+    [HttpPut("quiz-editor/{lessonId}")]
+    public async Task<IActionResult> SaveQuizEditor(string lessonId, [FromBody] QuizDeckRequest req)
+    {
+        var error = ValidateQuizzes(req);
+        if (error != null) return BadRequest(error);
+
+        using var db = await _dbFactory.CreateDbContextAsync();
+
+        var lesson = await db.Lessons.AsNoTracking().FirstOrDefaultAsync(l => l.Id == lessonId);
+        if (lesson == null) return NotFound("Dərs tapılmadı.");
+        if (lesson.SubjectId == null)
+            return BadRequest("Dərs hələ fənnə bağlı deyil.");
+
+        var existing = await db.QuizQuestions.Where(q => q.LessonId == lessonId).ToListAsync();
+        var existingIds = existing.Select(q => q.Id).ToHashSet();
+
+        if (req.Quizzes.Any(x => !string.IsNullOrEmpty(x.Id) && !existingIds.Contains(x.Id)))
+            return BadRequest("Testlərdən biri bu dərsə aid deyil.");
+
+        var keep = req.Quizzes.Where(x => !string.IsNullOrEmpty(x.Id)).Select(x => x.Id!).ToHashSet();
+        db.QuizQuestions.RemoveRange(existing.Where(q => !keep.Contains(q.Id)));
+
+        var baseOrder = existing.Count > 0
+            ? existing.Min(q => q.SortOrder)
+            : (await db.QuizQuestions.MaxAsync(q => (int?)q.SortOrder) ?? -1) + 1;
+
+        for (var i = 0; i < req.Quizzes.Count; i++)
+        {
+            var x = req.Quizzes[i];
+            QuizQuestion q;
+
+            if (!string.IsNullOrEmpty(x.Id))
+            {
+                q = existing.First(e => e.Id == x.Id);
+            }
+            else
+            {
+                q = new QuizQuestion { Id = "t-" + Guid.NewGuid().ToString("N")[..8] };
+                db.QuizQuestions.Add(q);
+            }
+
+            q.LessonId = lessonId;
+            q.SubjectId = lesson.SubjectId;
+            q.Prompt = x.Prompt;
+            q.Options = x.Options;
+            q.Correct = x.Correct;
+            q.SortOrder = baseOrder + i;
+        }
+
+        await db.SaveChangesAsync();
+        return Ok(new { message = "Testlər yadda saxlanıldı.", id = lessonId });
+    }
+
+    private static string? ValidateQuizzes(QuizDeckRequest req)
+    {
+        req.Quizzes ??= new();
+        if (req.Quizzes.Count > 200)
+            return "Bir dərsə ən çox 200 test əlavə etmək olar.";
+
+        for (var i = 0; i < req.Quizzes.Count; i++)
+        {
+            var x = req.Quizzes[i];
+            var n = i + 1;
+
+            x.Prompt = x.Prompt?.Trim() ?? "";
+            x.Options = (x.Options ?? new()).Select(o => o?.Trim() ?? "").ToList();
+
+            if (x.Prompt.Length == 0) return $"{n}-ci testin sualı boşdur.";
+            if (x.Prompt.Length > 2000) return $"{n}-ci testin sualı çox uzundur.";
+            if (x.Options.Count < 2 || x.Options.Count > 8)
+                return $"{n}-ci testdə 2-8 variant olmalıdır.";
+            if (x.Options.Any(o => o.Length == 0 || o.Length > 500))
+                return $"{n}-ci testin variantları boş və ya çox uzundur.";
+            if (x.Correct < 0 || x.Correct >= x.Options.Count)
+                return $"{n}-ci testdə düzgün cavab seçilməyib.";
+        }
+
+        return null;
+    }
     // === SLAYDLAR ===
 
     private const long MaxSlideImageBytes = 5 * 1024 * 1024;

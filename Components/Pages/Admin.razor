@@ -71,6 +71,7 @@
                     <p class="card-text text-muted small">Yeni dərs yarat, riyazi işarələrlə çalışma və slayd hazırla.</p>
                     <a class="text-decoration-none d-block mb-1" href="/admin/ders-yarat">Dərs yarat →</a>
                     <a class="text-decoration-none d-block mb-1" href="/admin/slaydlar">Slayd hazırla →</a>
+                    <a class="text-decoration-none d-block mb-1" href="/admin/testler">Test hazırla →</a>
                     <button class="btn btn-link p-0 text-decoration-none" @onclick='() => Open("new")'>Sual / test əlavə et →</button>
                 </div>
             </div>
@@ -248,6 +249,7 @@
                                             @l.Title
                                             <a class="small ms-2" href="/admin/ders-yarat/@l.Id">Redaktə et</a>
                                             <a class="small ms-2" href="/admin/slaydlar/@l.Id">Slaydlar</a>
+                                            <a class="small ms-2" href="/admin/testler/@l.Id">Testlər</a>
                                         </td>
                                         <td>@l.Category</td>
                                         <td>

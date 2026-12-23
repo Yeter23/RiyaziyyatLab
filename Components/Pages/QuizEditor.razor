@@ -1,0 +1,347 @@
+﻿@page "/admin/testler"
+@page "/admin/testler/{LessonId}"
+@using System.Net.Http.Headers
+@using System.Net.Http.Json
+@using System.IdentityModel.Tokens.Jwt
+@using System.Security.Claims
+@using RiyaziyyatLab.Models
+@using RiyaziyyatLab.Services
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject ContentService ContentService
+
+@if (!ready)
+{
+    <p>Yoxlanılır...</p>
+}
+else if (!canUse)
+{
+    <div class="alert alert-danger">
+        Bu səhifə yalnız Admin və Müəllim üçündür. Əvvəl <a href="/admin">Admin panelə</a> daxil olun,
+        sonra <b>eyni tabda</b> bu səhifəyə qayıdın.
+    </div>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h3 class="mb-1">Test hazırla</h3>
+            <a href="/admin">← Admin panelə qayıt</a>
+        </div>
+        <button class="btn btn-success" @onclick="Save" disabled="@(saving || deck is null)">
+            @(saving ? "Saxlanılır..." : "Yadda saxla")
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert @(isError ? "alert-danger" : "alert-success")">@message</div>
+    }
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label">Fənnin adı</label>
+                <select class="form-select" @bind="subjectId" @bind:after="OnSubjectChanged">
+                    <option value="0">Fənni seçin (məsələn: Diferensial tənliklər)</option>
+                    @foreach (var s in subjects)
+                    {
+                        <option value="@s.Id">@s.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="mb-0">
+                <label class="form-label">Dərsin adı</label>
+                <select class="form-select" @bind="lessonId" @bind:after="OnLessonChanged" disabled="@(subjectId == 0)">
+                    <option value="">Dərsi seçin</option>
+                    @foreach (var l in lessonsForSubject)
+                    {
+                        <option value="@l.Id">@l.Title @(string.IsNullOrWhiteSpace(l.Topic) ? "" : "— " + l.Topic)</option>
+                    }
+                </select>
+                @if (subjectId != 0 && lessonsForSubject.Count == 0)
+                {
+                    <div class="form-text">Bu fənnə hələ dərs bağlanmayıb. Əvvəl <a href="/admin/ders-yarat">dərs yaradın</a>.</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (loading)
+    {
+        <p>Yüklənir...</p>
+    }
+    else if (deck is not null)
+    {
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Testlər (@deck.Quizzes.Count)</h5>
+            <button class="btn btn-success" @onclick="AddQuiz">+ Test əlavə et</button>
+        </div>
+
+        @if (deck.Quizzes.Count == 0)
+        {
+            <div class="alert alert-info">Bu dərs üçün hələ test əlavə edilməyib.</div>
+        }
+
+        @for (var i = 0; i < deck.Quizzes.Count; i++)
+        {
+            var qi = i;
+            var q = deck.Quizzes[qi];
+
+            <div class="card shadow-sm mb-3" @key="q">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <strong>Test @(qi + 1)</strong>
+                    <div>
+                        <button class="btn btn-sm btn-outline-secondary" disabled="@(qi == 0)"
+                                @onclick="() => Move(qi, -1)">
+                            ↑
+                        </button>
+                        <button class="btn btn-sm btn-outline-secondary" disabled="@(qi == deck.Quizzes.Count - 1)"
+                                @onclick="() => Move(qi, 1)">
+                            ↓
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => RemoveQuiz(qi)">Sil</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <MathEditor Label="Sual" Rows="3" @bind-Value="q.Prompt" />
+
+                    <label class="form-label">Variantlar (düzgün cavabı dairə ilə seçin)</label>
+                    @for (var j = 0; j < q.Options.Count; j++)
+                    {
+                        var oi = j;
+                        <div class="mb-2">
+                            <div class="input-group">
+                                <div class="input-group-text">
+                                    <input class="form-check-input mt-0" type="radio" name="correct-@qi"
+                                           checked="@(q.Correct == oi)" @onchange="() => q.Correct = oi" />
+                                </div>
+                                <input type="text" class="form-control" maxlength="500"
+                                       value="@q.Options[oi]" @oninput="e => SetOption(q, oi, e.Value?.ToString())" />
+                                <button class="btn btn-outline-danger" disabled="@(q.Options.Count <= 2)"
+                                        @onclick="() => RemoveOption(q, oi)">
+                                    ×
+                                </button>
+                            </div>
+                            @if (q.Options[oi].Contains('$'))
+                            {
+                                <div class="small text-muted ms-4 mt-1"><MathText Text="@q.Options[oi]" /></div>
+                            }
+                        </div>
+                    }
+                    <div class="small text-muted mb-2">Variantda riyazi ifadə üçün $x^2$ yazın.</div>
+                    <button class="btn btn-sm btn-outline-primary" disabled="@(q.Options.Count >= 8)"
+                            @onclick="() => q.Options.Add(string.Empty)">
+                        + Variant əlavə et
+                    </button>
+                </div>
+            </div>
+        }
+
+        @if (deck.Quizzes.Count > 0)
+        {
+            <button class="btn btn-success w-100 mb-4" @onclick="Save" disabled="@saving">
+                @(saving ? "Saxlanılır..." : "Yadda saxla")
+            </button>
+        }
+    }
+}
+
+@code {
+    [Parameter] public string? LessonId { get; set; }
+
+    private bool ready;
+    private bool canUse;
+    private bool loading;
+    private bool saving;
+    private string? token;
+
+    private List<Subject> subjects = new();
+    private List<Lesson> allLessons = new();
+    private List<Lesson> lessonsForSubject = new();
+
+    private int subjectId;
+    private string lessonId = "";
+    private QuizDeckData? deck;
+    private string message = "";
+    private bool isError;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        token = await JS.InvokeAsync<string?>("sessionStorage.getItem", "authToken");
+        var role = GetRole(token);
+        canUse = role == "Admin" || role == "Teacher";
+        ready = true;
+
+        if (canUse)
+        {
+            subjects = await ContentService.GetSubjectsAsync();
+            allLessons = await ContentService.GetLessonsAsync();
+
+            if (!string.IsNullOrEmpty(LessonId))
+            {
+                var lesson = allLessons.FirstOrDefault(l => l.Id == LessonId);
+                if (lesson?.SubjectId != null)
+                {
+                    subjectId = lesson.SubjectId.Value;
+                    lessonsForSubject = allLessons.Where(l => l.SubjectId == subjectId).ToList();
+                    lessonId = lesson.Id;
+                    loading = true;
+                    StateHasChanged();
+                    await LoadDeck(lessonId);
+                    loading = false;
+                }
+                else
+                {
+                    Fail("Bu dərs hələ fənnə bağlı deyil. Əvvəl dərsi fənnə bağlayın.");
+                }
+            }
+        }
+
+        StateHasChanged();
+    }
+
+    private static string? GetRole(string? t)
+    {
+        if (string.IsNullOrEmpty(t)) return null;
+
+        try
+        {
+            var jwt = new JwtSecurityTokenHandler().ReadJwtToken(t);
+            if (jwt.ValidTo < DateTime.UtcNow) return null;
+
+            return jwt.Claims.FirstOrDefault(c => c.Type == "role" || c.Type == ClaimTypes.Role)?.Value;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private HttpRequestMessage Authed(HttpMethod method, string url)
+    {
+        var request = new HttpRequestMessage(method, url);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return request;
+    }
+
+    private void OnSubjectChanged()
+    {
+        lessonId = "";
+        deck = null;
+        message = "";
+        lessonsForSubject = allLessons.Where(l => l.SubjectId == subjectId).ToList();
+    }
+
+    private async Task OnLessonChanged()
+    {
+        deck = null;
+        message = "";
+
+        if (string.IsNullOrEmpty(lessonId)) return;
+
+        loading = true;
+        await LoadDeck(lessonId);
+        loading = false;
+    }
+
+    private async Task LoadDeck(string id)
+    {
+        try
+        {
+            using var request = Authed(HttpMethod.Get, $"api/Admin/quiz-editor/{Uri.EscapeDataString(id)}");
+            var response = await Http.SendAsync(request);
+
+            if (response.IsSuccessStatusCode)
+                deck = await response.Content.ReadFromJsonAsync<QuizDeckData>();
+            else
+                Fail("Testlər yüklənmədi.");
+        }
+        catch
+        {
+            Fail("Serverə qoşulmaq mümkün olmadı.");
+        }
+    }
+
+    private void AddQuiz() => deck?.Quizzes.Add(new QuizInput());
+
+    private void RemoveQuiz(int index) => deck?.Quizzes.RemoveAt(index);
+
+    private void Move(int index, int delta)
+    {
+        if (deck is null) return;
+        var target = index + delta;
+        if (target < 0 || target >= deck.Quizzes.Count) return;
+        (deck.Quizzes[index], deck.Quizzes[target]) = (deck.Quizzes[target], deck.Quizzes[index]);
+    }
+    private void SetOption(QuizInput q, int index, string? value)
+    {
+        if (index >= 0 && index < q.Options.Count)
+            q.Options[index] = value ?? string.Empty;
+    }
+
+    private void RemoveOption(QuizInput q, int index)
+    {
+        if (q.Options.Count <= 2) return;
+        q.Options.RemoveAt(index);
+        if (q.Correct == index) q.Correct = 0;
+        else if (q.Correct > index) q.Correct--;
+    }
+
+    private async Task Save()
+    {
+        message = "";
+        if (deck is null) return;
+
+        for (var i = 0; i < deck.Quizzes.Count; i++)
+        {
+            var q = deck.Quizzes[i];
+            if (string.IsNullOrWhiteSpace(q.Prompt)) { Fail($"{i + 1}-ci testin sualı boşdur."); return; }
+            if (q.Options.Any(string.IsNullOrWhiteSpace)) { Fail($"{i + 1}-ci testdə boş variant var."); return; }
+        }
+
+        saving = true;
+
+        try
+        {
+            using var request = Authed(HttpMethod.Put, $"api/Admin/quiz-editor/{Uri.EscapeDataString(deck.LessonId)}");
+            request.Content = JsonContent.Create(new QuizDeckRequest { Quizzes = deck.Quizzes });
+
+            var response = await Http.SendAsync(request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                await LoadDeck(deck.LessonId);
+                message = "Testlər yadda saxlanıldı.";
+                isError = false;
+            }
+            else if (response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+            {
+                Fail("İcazə yoxdur və ya sessiyanın vaxtı bitib. Yenidən daxil olun.");
+            }
+            else
+            {
+                var text = await response.Content.ReadAsStringAsync();
+                Fail(string.IsNullOrWhiteSpace(text) || text.TrimStart().StartsWith("{")
+                    ? "Yadda saxlamaq mümkün olmadı."
+                    : text.Trim('"'));
+            }
+        }
+        catch
+        {
+            Fail("Yadda saxlamaq mümkün olmadı.");
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private void Fail(string text)
+    {
+        message = text;
+        isError = true;
+    }
+}

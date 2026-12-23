@@ -18,16 +18,40 @@ else
     <div class="row">
         @foreach (var q in quizzes)
         {
-            <div class="col-md-6 mb-3">
+            var quiz = q;
+            <div class="col-lg-8 mb-3" @key="quiz.Id">
                 <div class="card shadow-sm">
                     <div class="card-body">
-                        <h5 class="card-title">@q.Prompt</h5>
-                        <div class="list-group list-group-flush mt-3">
-                            @for (int i = 0; i < q.Options.Count; i++)
+                        <div class="card-title h5 mb-3"><MathText Text="@quiz.Prompt" /></div>
+
+                        <div class="list-group">
+                            @for (var i = 0; i < quiz.Options.Count; i++)
                             {
-                                <div class="list-group-item">@q.Options[i]</div>
+                                var index = i;
+                                <button type="button"
+                                        class="list-group-item list-group-item-action @OptionClass(quiz, index)"
+                                        disabled="@IsChecked(quiz)"
+                                        @onclick="() => Choose(quiz, index)">
+                                    <MathText Text="@quiz.Options[index]" />
+                                </button>
                             }
                         </div>
+
+                        @if (!IsChecked(quiz))
+                        {
+                            <button class="btn btn-sm btn-primary mt-3" disabled="@(!chosen.ContainsKey(quiz.Id))"
+                                    @onclick="() => Check(quiz)">
+                                Yoxla
+                            </button>
+                        }
+                        else if (chosen[quiz.Id] == quiz.Correct)
+                        {
+                            <div class="alert alert-success mt-3 mb-0">✔ Düzgündür!</div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-danger mt-3 mb-0">✘ Səhvdir. Düzgün cavab yaşıl rənglə göstərilib.</div>
+                        }
                     </div>
                 </div>
             </div>
@@ -37,8 +61,11 @@ else
 
 @code {
     [Parameter] public int Id { get; set; }
+
     private Subject? subject;
     private List<QuizQuestion>? quizzes;
+    private readonly Dictionary<string, int> chosen = new();
+    private readonly HashSet<string> checkedIds = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -48,5 +75,29 @@ else
         {
             quizzes = await ContentService.GetQuizBySubjectAsync(Id);
         }
+    }
+
+    private bool IsChecked(QuizQuestion q) => checkedIds.Contains(q.Id);
+
+    private void Choose(QuizQuestion q, int index)
+    {
+        if (!IsChecked(q)) chosen[q.Id] = index;
+    }
+
+    private void Check(QuizQuestion q)
+    {
+        if (chosen.ContainsKey(q.Id)) checkedIds.Add(q.Id);
+    }
+
+    private string OptionClass(QuizQuestion q, int index)
+    {
+        if (IsChecked(q))
+        {
+            if (index == q.Correct) return "list-group-item-success";
+            if (chosen.TryGetValue(q.Id, out var c) && c == index) return "list-group-item-danger";
+            return "";
+        }
+
+        return chosen.TryGetValue(q.Id, out var sel) && sel == index ? "active" : "";
     }
 }
